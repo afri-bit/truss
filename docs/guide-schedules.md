@@ -1,8 +1,11 @@
 # Run a flow on a schedule
 
-Run a flow every night, every hour or on weekdays, even when you forget about it.
+Run a flow every night, every hour or on weekdays, without remembering to start it.
 
-## 1. Add a schedule
+**You need:** a [project](getting-started.md) with a flow, and the [daemon](daemon.md). Only the
+daemon starts flows on a schedule; `truss run` ignores schedules.
+
+## 1. Add the schedule to the flow
 
 ```yaml
 # .truss/flows/backup.yaml
@@ -11,65 +14,94 @@ flow:
   name: backup
 on:
   schedule:
-    - cron: "0 2 * * *"             # every day at 02:00
-      timezone: Europe/Berlin       # optional; default: this machine's time
-      missed: skip                  # optional; or run (catch up once)
+    - cron: "0 2 * * *"            # every day at 02:00
 steps:
   - id: copy
     run: rsync -a ~/photos/ /mnt/backup/photos/
 ```
 
-`truss init` and `truss flows new` write the schedule for you from plain words ("every day at
-02:00", "weekdays at 09:00").
+A cron time has five fields: minute, hour, day of month, month, day of week.
 
-| Cron | Means |
+| Cron | Runs |
 |---|---|
 | `0 * * * *` | every hour |
+| `*/15 * * * *` | every 15 minutes |
 | `0 2 * * *` | every day at 02:00 |
 | `0 9 * * 1-5` | Monday to Friday at 09:00 |
-| `*/15 * * * *` | every 15 minutes |
-| `@daily` | every day at midnight |
+| `0 0 1 * *` | on the 1st of every month at midnight |
+| `@daily` | every day at midnight (`@hourly`, `@weekly`, `@monthly`, `@yearly` also work) |
 
-The [flow file reference](pipeline-reference.md#onschedule) has the whole syntax.
+`truss init` and `truss flows new` can write the schedule from plain words ("every day at 02:00").
+All cron forms are in the [triggers reference](ref-triggers.md#onschedule).
 
-## 2. Hand it to the daemon
+A schedule can also say which time zone it means and what to do about missed times:
 
-```console
-$ truss validate backup         # check it first
-$ truss register --all          # the daemon learns the project's flows
-$ truss daemon start            # the background service
-$ truss schedules               # what runs next, and when
+```yaml
+on:
+  schedule:
+    - cron: "0 9 * * 1-5"
+      timezone: Europe/Berlin      # default: this machine's time zone
+      missed: run                  # default: skip
 ```
 
-Make the daemon start when you log in, so schedules keep running after a restart:
+## 2. Give it to the daemon
+
+```console
+$ truss validate backup        # check the file
+$ truss daemon start           # start the background service
+$ truss register backup        # or: truss register --all
+registered backup (/home/me/project/.truss/flows/backup.yaml)
+schedule 0 2 * * *: next run 2026-11-02 02:00:00
+$ truss schedules              # every schedule and when it runs next
+```
+
+Edit the file later and save: the daemon notices within a second. You do not register it again.
+
+To keep schedules running after a restart, start the daemon at login, once:
 
 ```console
 $ truss daemon install
 ```
 
-## 3. Hear when it fails
+## 3. What if the machine was off?
+
+A laptop sleeps and is switched off. By default TRUSS does not run a late job when you open the lid
+at 11:00: a missed 09:00 run is recorded as `skipped`.
+
+| `missed` | When a planned time passed while the machine was off or the daemon stopped |
+|---|---|
+| `skip` (default) | Nothing runs. The history shows a skipped run with the planned time. |
+| `run` | One catch-up run starts as soon as the daemon is back, however many times were missed. |
+
+## 4. Make sure runs do not pile up
+
+If a run is still going when the next one is due, `flow.overlap` decides:
 
 ```yaml
-notify:
-  desktop: true
+flow:
+  name: sync
+  overlap: skip         # queue (default) | skip | parallel
 ```
 
-See [notifications](guide-notifications.md) for Slack, Discord, Teams and email.
+`queue` waits for the first run to end, `skip` drops the new one, `parallel` starts both.
 
-## The laptop question
-
-A schedule fires only while the daemon runs. When the machine was off or asleep at that time:
-
-- `missed: skip` (the default) runs nothing and records a skipped run;
-- `missed: run` runs once as soon as the daemon is back, however many times were missed.
-
-A skipped missed time counts as a failure for `notify`, so you hear about it; a catch-up run is notified by its own result.
-
-## Check on it
+## 5. Check on it
 
 ```console
-$ truss runs backup             # the latest runs
-$ truss runs show last          # steps, exit codes and a timeline of the newest run
-$ truss logs <run-id>           # its log
-$ truss pause backup            # stop its schedules for now; truss resume backup
+$ truss schedules              # what runs next
+$ truss runs backup            # the latest runs of this flow
+$ truss runs show last         # steps, exit codes, a timeline
+$ truss logs <run-id>          # the log of one run
+$ truss pause backup           # stop its schedules for now
+$ truss resume backup          # and start them again
 ```
+
+[Get notified](guide-notifications.md) when a run fails, so you do not have to look.
+
+## It does not run?
+
+- `truss schedules` does not list it: the flow is not registered (`truss register backup`).
+- It lists it as `paused`: `truss resume backup`.
+- The daemon is not running: `truss daemon status`.
+- It ran, but the command failed under the daemon only: the daemon can have a shorter `PATH` than
+  your terminal. See [Troubleshooting](troubleshooting.md).
