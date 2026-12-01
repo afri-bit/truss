@@ -432,7 +432,7 @@ func StepDir(runDir, dir string) (string, error) {
 	case dir == "":
 		return runDir, nil
 	case filepath.IsAbs(dir):
-		return dir, nil
+		return filepath.Clean(dir), nil
 	case filepath.VolumeName(dir) != "":
 		return "", fmt.Errorf("working directory %q: a path with a drive letter must be absolute", dir)
 	case dir[0] == '\\' || dir[0] == '/':

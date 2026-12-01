@@ -72,6 +72,7 @@ func Start(ctx context.Context, req Request) (*Process, error) {
 		cmd.Env = append([]string(nil), req.Env...)
 	}
 	prepare(cmd)
+	rawCommand(cmd, req.Run)
 
 	p := &Process{cmd: cmd, killTimeout: req.KillTimeout, killNow: req.KillNow}
 	var outW, errW io.Writer = &p.stdout, &p.stderr

@@ -73,6 +73,13 @@ func prepare(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: createSuspended}
 }
 
+// rawCommand gives cmd.exe the step's command line as written. Go would
+// escape inner double quotes with a backslash, which cmd.exe does not
+// understand; /s makes it strip only the outer pair of quotes.
+func rawCommand(cmd *exec.Cmd, run string) {
+	cmd.SysProcAttr.CmdLine = `"` + cmd.Path + `" /s /c "` + run + `"`
+}
+
 // attach puts the suspended shell into a new job object and resumes it.
 func attach(cmd *exec.Cmd) (tree, error) {
 	h, err := syscall.OpenProcess(processTerminate|processSetQuota|processSuspendResume, false, uint32(cmd.Process.Pid)) //nolint:gosec // G115: a Windows pid is a DWORD

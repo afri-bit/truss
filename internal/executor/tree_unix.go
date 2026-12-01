@@ -13,6 +13,9 @@ import (
 // groupTree is a process group led by the shell.
 type groupTree struct{ pgid int }
 
+// rawCommand does nothing on Unix: the command is one argument to sh -c.
+func rawCommand(*exec.Cmd, string) {}
+
 // prepare puts the shell in a new process group.
 func prepare(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
