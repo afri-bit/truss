@@ -6,6 +6,9 @@
   --sl-font: var(--tr-sans);
   --sl-font-mono: var(--tr-mono);
 
+  /* A wider reading column than Starlight's 45rem; the table of contents moves right with it. */
+  --sl-content-width: 60rem;
+
   /* Starlight's greys, dark scheme: Desktop's graphite ramp. */
   --sl-color-white: var(--tr-ink);
   --sl-color-gray-1: var(--tr-text);
@@ -59,6 +62,19 @@
   --sl-color-hairline: var(--tr-line);
   --sl-color-hairline-light: var(--tr-line);
   --sl-color-hairline-shade: var(--tr-line);
+}
+
+/* Starlight pushes the content against the table of contents and gives the spare width to the
+   left. Keep the table of contents at its own width on the right edge and centre the content
+   between it and the sidebar, so the gap on both sides is the same. */
+@media (min-width: 72rem) {
+  .right-sidebar-container {
+    width: var(--sl-sidebar-width);
+  }
+  [data-has-sidebar][data-has-toc] .main-pane {
+    --sl-content-margin-inline: auto;
+    width: calc(100% - var(--sl-sidebar-width));
+  }
 }
 
 /* Type: tight headings, regular body. */
