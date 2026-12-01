@@ -27,9 +27,12 @@ export default defineConfig({
       },
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
       lastUpdated: false,
-      // Code blocks: the brand's own syntax themes (no violet). Plain blocks: no window frame with
-      // dots, no copy button (frames: false).
-      expressiveCode: { themes: [trussDark, trussLight], frames: false, styleOverrides: { borderRadius: '6px' } },
+      // Code blocks: the brand's own syntax themes (no violet). Every block keeps its copy button;
+      // the window look (dots, titlebar, shadow) is switched off in brand.css and here.
+      expressiveCode: {
+        themes: [trussDark, trussLight],
+        styleOverrides: { borderRadius: '6px', frames: { frameBoxShadowCssValue: 'none' } },
+      },
       head: [
         { tag: 'meta', attrs: { name: 'theme-color', content: '#0c0e12' } },
       ],

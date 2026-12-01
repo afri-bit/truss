@@ -138,3 +138,17 @@ pre.mermaid:not([data-processed]) {
   font-family: var(--tr-mono);
   font-size: 0.8125rem;
 }
+
+/* Code blocks: no window look. A console block is a plain block like the others (no titlebar with
+   dots), and the copy button appears and works without a transition. */
+.expressive-code .frame.is-terminal > .header {
+  display: none;
+}
+.expressive-code .frame.is-terminal pre {
+  border-radius: calc(var(--ec-brdRad) + var(--ec-brdWd));
+  border-top: var(--ec-brdWd) solid var(--ec-brdCol);
+}
+.expressive-code .copy button,
+.expressive-code .copy .feedback {
+  transition: none;
+}
