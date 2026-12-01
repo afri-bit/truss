@@ -39,27 +39,30 @@
 }
 
 :root[data-theme='light'] {
-  --tr-bg: #f3f4f6;
-  --tr-surface: #ffffff;
-  --tr-surface-2: #f8f9fa;
-  --tr-surface-3: #eef0f3;
-  --tr-line: #e1e4e9;
-  --tr-line-2: #d0d5dc;
-  --tr-grid: #eceef2;
-  --tr-text: #232932;
-  --tr-text-2: #464e5a;
-  --tr-text-3: #5b6470;
-  --tr-ink: #161a20;
-  --tr-accent: #d48a1c;
-  --tr-accent-text: #9a5d07;
-  --tr-accent-soft: #fbf1e1;
+  /* Layers read apart: white page, a cool grey for the sidebar and the nav, a darker grey for code
+     and tables, and lines that show. Text, accents and states are strong enough to tell apart. */
+  --tr-bg: #ffffff;
+  --tr-surface: #f2f4f8;
+  --tr-surface-2: #f6f8fb;
+  --tr-surface-3: #e6eaf1;
+  --tr-line: #cdd4de;
+  --tr-line-2: #b4bdca;
+  --tr-grid: #e3e7ee;
+  --tr-text: #171c23;
+  --tr-text-2: #333c48;
+  --tr-text-3: #4a5360;
+  --tr-ink: #0d1117;
+  --tr-accent: #c77700;
+  --tr-accent-text: #8f4f00;
+  --tr-accent-soft: #fdebc8;
   --tr-accent-ink: #1c1306;
-  --tr-run: #1f6fd6;
-  --tr-run-soft: #e7f0fc;
-  --tr-ok: #1a7f43;
-  --tr-ok-soft: #e5f4eb;
-  --tr-bad: #c9312b;
-  --tr-warn: #8f6b00;
-  --tr-off: #7b8490;
+  --tr-run: #1558c0;
+  --tr-run-soft: #dce9fb;
+  --tr-ok: #0f7a3a;
+  --tr-ok-soft: #d5eedd;
+  --tr-bad: #c0281f;
+  --tr-warn: #8a5f00;
+  --tr-off: #6b7480;
+  --tr-code-bg: #eef1f6;
   color-scheme: light;
 }
