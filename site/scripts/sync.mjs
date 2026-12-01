@@ -28,21 +28,30 @@ if (!/^[A-Za-z0-9._/-]+$/.test(BRANCH)) throw new Error(`sync: TRUSS_DOCS_BRANCH
 // The pages of the site, in sidebar order (astro.config.mjs lists the same slugs).
 const pages = [
   { file: 'overview.md', slug: 'overview', title: 'What TRUSS is' },
-  { file: 'getting-started.md', slug: 'getting-started', title: 'Getting started' },
+  { file: 'install.md', slug: 'install', title: 'Install' },
+  { file: 'getting-started.md', slug: 'getting-started', title: 'Quick start' },
   { file: 'guide-schedules.md', slug: 'guide-schedules', title: 'Run a flow on a schedule' },
   { file: 'guide-hooks.md', slug: 'guide-hooks', title: 'Start a flow when something happens' },
   { file: 'guide-notifications.md', slug: 'guide-notifications', title: 'Get notified' },
   { file: 'guide-variables.md', slug: 'guide-variables', title: 'Variables and secrets' },
+  { file: 'guide-debugging.md', slug: 'guide-debugging', title: 'Debug a failing flow' },
   { file: 'cli-guide.md', slug: 'cli-guide', title: 'Using the command line' },
   { file: 'guide-platforms.md', slug: 'guide-platforms', title: 'Windows, macOS and Linux' },
-  { file: 'how-a-run-works.md', slug: 'how-a-run-works', title: 'How a run works' },
-  { file: 'GLOSSARY.md', slug: 'glossary', title: 'Glossary' },
   { file: 'pipeline-reference.md', slug: 'pipeline-reference', title: 'Flow file reference' },
+  { file: 'ref-project.md', slug: 'ref-project', title: 'Project and files' },
+  { file: 'ref-steps.md', slug: 'ref-steps', title: 'Steps and jobs' },
+  { file: 'ref-triggers.md', slug: 'ref-triggers', title: 'Triggers: on' },
+  { file: 'ref-notify.md', slug: 'ref-notify', title: 'Notify' },
+  { file: 'ref-env.md', slug: 'ref-env', title: 'Variables and secrets reference' },
   { file: 'cli.md', slug: 'cli', title: 'Command line reference' },
   { file: 'daemon.md', slug: 'daemon', title: 'The daemon' },
   { file: 'desktop.md', slug: 'desktop', title: 'TRUSS Desktop' },
+  { file: 'desktop-dashboard.md', slug: 'desktop-dashboard', title: 'Dashboard' },
+  { file: 'desktop-flows.md', slug: 'desktop-flows', title: 'Flows' },
+  { file: 'desktop-runs.md', slug: 'desktop-runs', title: 'Runs' },
+  { file: 'desktop-monitor.md', slug: 'desktop-monitor', title: 'Monitor and Settings' },
+  { file: 'how-a-run-works.md', slug: 'how-a-run-works', title: 'How a run works' },
   { file: 'troubleshooting.md', slug: 'troubleshooting', title: 'Troubleshooting' },
-  { file: 'architecture.md', slug: 'architecture', title: 'Architecture' },
 ];
 const slugOf = new Map(pages.map((p) => [p.file, p.slug]));
 
@@ -214,6 +223,11 @@ async function transform(page) {
     .join('\n');
   await writeFile(join(outDocs, `${page.slug}.md`), `${front}${out.join('\n')}\n`);
 }
+
+// Astro caches rendered pages in node_modules/.astro/data-store.json, with the name of the code
+// block stylesheet inside. A style change renames that stylesheet, and cached pages then link to a
+// file that is not there: code blocks lose their style. Drop the cache; Astro rebuilds it.
+await rm(join(site, 'node_modules', '.astro', 'data-store.json'), { force: true });
 
 await rm(outDocs, { recursive: true, force: true });
 await mkdir(outDocs, { recursive: true });

@@ -42,7 +42,7 @@ read-only commands change nothing and never start or stop the daemon.
 
 ```console
 $ truss status
-TRUSS      0.2.0 (linux/amd64)
+TRUSS      0.3.0 (linux/amd64)
 Project    shop, 4 flows in .truss/flows/
 Daemon     running, pid 4121, up 2h 5m, 127.0.0.1:7878
 Desktop    http://127.0.0.1:7878/ (open it with: truss desktop)
@@ -62,7 +62,7 @@ whether the daemon runs, use `truss daemon status`, which exits `1` when it does
 the latest runs. On a terminal it redraws every two seconds until you press Ctrl-C.
 
 ```text
-+- TRUSS 0.2.0  2026-11-17 09:15:02 -------------------------------------------+
++- TRUSS 0.3.0  2026-11-17 09:15:02 -------------------------------------------+
 | Daemon   running  pid 4121  127.0.0.1:7878  up 2h 5m                         |
 | Runs     1 running, 0 queued   [#####...............] 1 of 4 slots           |
 | Host     CPU [##........]  21%   Mem [######....]  61% (9.6G of 15.7G)       |
@@ -119,7 +119,7 @@ publish  compile,test  -        -        -   make publish
 ```
 
 Environment variable and secret **names** are listed so you can see what a flow depends on. Values
-are never printed here; to see them for one step, use [`flows show <flow> <step>`](#debugging-a-step). `flows graph` shows the order the steps run in:
+are never printed here; to see them for one step, use [`flows show <flow> <step>`](guide-debugging.md). `flows graph` shows the order the steps run in:
 
 ```console
 $ truss flows graph nightly
@@ -145,107 +145,6 @@ PROJECT  FLOWS  RUNNING  PAUSED  INVALID  ROOT
 shop     4      1        0       0        /home/me/work/shop
 docs     2      0        1       0        /home/me/work/docs
 ```
-
-## Debugging a step
-
-A flow fails at step 9 of 12. You do not want to run all of it again. Look at the step first,
-then run only that step.
-
-```console
-$ truss flows show ci build/package
-Flow          ci
-File          .truss/flows/ci.yaml
-Project       shop
-Step          build/package
-Job           build
-Needs         build/compile
-Needed by     deploy/push
-Directory     /home/me/work/shop
-Timeout       -
-Retries       0
-If            -
-Command
-  echo "packaging for $REGION/$STAGE"
-  npm publish --registry "$REGISTRY_URL"
-
-NAME             SOURCE            STATE        VALUE
-REGION           flow              set          eu
-STAGE            step              set          staging
-NPM_TOKEN        secret store      missing      -
-TRUSS_DATA_DIR   truss run         set          .truss/state/ci/data
-TRUSS_CACHE_DIR  truss run         set          .truss/state/ci/data/cache
-TRUSS_FLOW         truss             set          ci
-TRUSS_PIPELINE     truss             set          ci
-TRUSS_STEP         truss             set          package
-TRUSS_JOB          truss             set          build
-TRUSS_PROJECT_DIR  truss             set          .
-TRUSS_OS           truss             set          linux
-TRUSS_ARCH         truss             set          amd64
-TRUSS_RUN_ID       truss             each run     -
-TRUSS_TRIGGER      truss             each run     -
-TRUSS_ATTEMPT      truss             each run     -
-TRUSS_TEMP_DIR     truss             each run     -
-REGISTRY_URL     host environment  not set      -
-```
-
-The table lists what the step can use and where each value comes from: your files (`project`, `flow`,
-`job <id>` or `step`, whichever layer wins), the secret store, TRUSS itself, or your shell
-(`host environment`). Here two things are wrong before anything runs: the secret `NPM_TOKEN` is
-`missing`, and the command reads `$REGISTRY_URL`, which nothing sets.
-
-- A secret shows `set` and `***`, or `missing`. Its value is never printed.
-- A variable whose name has `TOKEN`, `SECRET`, `PASSWORD`, `KEY`, `AUTH` or a similar word shows
-  `***`, wherever it comes from, so a screenshot is safe.
-- The `host environment` rows come from reading the command text for `$NAME`, `${NAME}`,
-  `%NAME%` and `$env:NAME` with upper case names. A script can read variables this does not find.
-  Add `--values` to see their values (`***` for token-like names and stored secrets).
-- `TRUSS_RUN_ID`, `TRUSS_TRIGGER`, `TRUSS_ATTEMPT` and `TRUSS_TEMP_DIR` are new in each run (`each run`); the
-  other [built-in variables](pipeline-reference.md#built-in-variables) show their value.
-
-`truss flows show ci build/package --json` prints the same as JSON.
-
-Now run only that step. The steps it needs are not run, and the step starts as if they had
-succeeded:
-
-```console
-$ truss run ci --step build/package --env REGISTRY_URL=https://registry.example.com
-debug run: 1 of 3 steps (build/package); the run log is not saved
-2026-11-19 20:58:29 ==== Setup: the environment the steps run in ====
-...
-2026-11-19 20:58:29 ==== Step build/package ====
-2026-11-19 20:58:29 step build/package started
-2026-11-19 20:58:29 step build/package | packaging for eu/staging
-```
-
-| Option | What it runs |
-|---|---|
-| `--step <id>` | Only that step. |
-| `--step <id> --with-needs` | That step and every step it needs, directly or not. |
-| `--from <id>` | That step and every step that needs it, directly or not. |
-| `--env NAME=VALUE` | Sets or replaces a variable for the steps that run. Repeat it for more. A secret is refused: use `truss secret set`. |
-
-A debug run prints its log but does not save it: the `run.log` of your last real run stays. It uses
-the flow's data and cache folders, so files an earlier run left are still there. It keeps the
-step's settings (`timeout`, `retries`, `dir`, `env`, `secrets`) and its own `if`; the `if` of a
-job of the step you named is not evaluated, because you named it; other jobs keep theirs, so
-`--from` never starts a deploy the flow would skip. An `--env` value is seen by `if` conditions,
-like any variable of the step. It does not combine with `--track`.
-
-When a `truss run` fails, TRUSS tells you the command for the failed step, on standard error:
-
-```console
-$ truss run ci
-...
-to run only this step again: truss run ci --step build/package
-```
-
-The hint does not repeat your `--env` options; add them. It is printed only when the flow and the
-step id are plain words (letters, digits and `_ . / : @ + = -`, and `\` on Windows; not starting
-with `-`, `@` or `=`), because quoting differs between shells and a step id can be any text.
-
-An `--env` value is an argument, so other users of the machine can see it in the process list. Put
-credentials in the secret store (`truss secret set`) and name them in `secrets:`; `--env` refuses a
-name a step declares as a secret.
 
 ## What is scheduled
 
@@ -320,7 +219,7 @@ it sees from here.
 Add `--json` to `status`, `project`, `projects`, `flows`, `flows show`, `pipelines`,
 `pipelines show`, `schedules`, `runs`, `runs show` and `daemon status`. One indented JSON document
 goes to standard output. Lists are `[]` when empty, never `null`. Daemon objects (`pipelines`,
-`runs`) use the field names of the [daemon API](daemon.md); the other documents are described below.
+`runs`) use the field names of the [daemon API](daemon-api.md); the other documents are described below.
 
 ```bash
 # fail a script when the daemon is down
@@ -344,7 +243,7 @@ truss flows --json | jq -r '.[] | select(.daemon == "not-registered") | .name'
 | `projects` | `[{name, root, registered, running, paused, invalid}]`. |
 | `flows` (a list of these), `flows show` | `{name, file, path, valid, error, pipeline, daemon, concurrency, overlap, jobs, schedules, env, secrets, steps}`; `env` and `secrets` are names only, `daemon` is one of `registered`, `paused`, `not-registered`, `unknown`. |
 | `schedules` | `[{pipeline, cron, timezone, missed, next, paused}]`. |
-| `pipelines`, `pipelines show`, `runs`, `runs show` | The objects of the [daemon API](daemon.md). |
+| `pipelines`, `pipelines show`, `runs`, `runs show` | The objects of the [daemon API](daemon-api.md). |
 
 Exit codes are the same everywhere: `0` on success, `1` on any error, with a one-line
 `error: ...` on standard error. Output meant for a script goes to standard output, hints and errors
@@ -358,16 +257,3 @@ to standard error.
   from the project folder.
 - A flow name that is not found lists the flows that exist; an unknown flow or run id points to the command that lists them.
 - `truss run --help` and `truss validate --help` are not help. Their argument is a flow name or a path.
-
-## Safe to read
-
-These commands are made for looking at flows before you run them, including flows you did not
-write. A control character in a file (an escape sequence, a bell, a carriage return) is shown as `?`
-instead of reaching your terminal, and a `run` of several lines shows `(+N lines)` after its first
-line. `--json` has the exact text, escaped. Wide characters (CJK, emoji) can still misalign a frame.
-
-## Compatibility
-
-The commands of earlier versions keep their names, options, output and exit codes. New words
-(`show`, `list`, `logs`) are only taken where the old command would have printed usage, so a script
-that worked keeps working. A flow named `show` still works: `truss runs show` lists its runs.

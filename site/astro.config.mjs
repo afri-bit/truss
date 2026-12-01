@@ -10,6 +10,8 @@ const base = process.env.SITE_BASE || '/truss';
 export default defineConfig({
   site,
   base,
+  // Mermaid, loaded only on a page with a diagram, is one large chunk by design.
+  vite: { build: { chunkSizeWarningLimit: 1600 } },
   integrations: [
     starlight({
       title: 'TRUSS',
@@ -18,22 +20,28 @@ export default defineConfig({
       logo: { src: './src/assets/logo.svg', alt: 'TRUSS' },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/afri-bit/truss' }],
-      // The brand (colours, type) is src/styles/brand.css; it replaces Starlight's default theme.
-      customCss: ['./src/styles/fonts.css', './src/styles/brand.css'],
+      // Starlight's own design; src/styles/brand.css only sets the TRUSS colours.
+      customCss: ['./src/styles/brand.css'],
       components: {
         Footer: './src/components/DocsFooter.astro',
-        // One button for dark and light, in place of Starlight's three-way select.
-        ThemeSelect: './src/components/ThemeToggle.astro',
       },
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
       lastUpdated: false,
-      // Code blocks: the brand's own syntax themes (no violet), in Starlight's frame.
-      expressiveCode: { themes: [trussDark, trussLight], styleOverrides: { borderRadius: '6px' } },
+      // Code blocks: the brand's syntax colours (no violet), Starlight's own frame and copy button.
+      // Every block is a plain code frame: no terminal window with dots, no drop shadow.
+      expressiveCode: {
+        themes: [trussDark, trussLight],
+        defaultProps: { frame: 'code' },
+        styleOverrides: { frames: { frameBoxShadowCssValue: 'none' } },
+      },
       head: [
         { tag: 'meta', attrs: { name: 'theme-color', content: '#0c0e12' } },
       ],
       sidebar: [
-        { label: 'Start here', items: [{ slug: 'docs/overview' }, { slug: 'docs/getting-started' }] },
+        {
+          label: 'Start here',
+          items: [{ slug: 'docs/overview' }, { slug: 'docs/install' }, { slug: 'docs/getting-started' }],
+        },
         {
           label: 'Guides',
           items: [
@@ -41,22 +49,35 @@ export default defineConfig({
             { slug: 'docs/guide-hooks' },
             { slug: 'docs/guide-notifications' },
             { slug: 'docs/guide-variables' },
+            { slug: 'docs/guide-debugging' },
             { slug: 'docs/cli-guide' },
             { slug: 'docs/guide-platforms' },
           ],
         },
-        { label: 'Concepts', items: [{ slug: 'docs/how-a-run-works' }, { slug: 'docs/glossary' }] },
         {
-          label: 'Reference',
+          label: 'Flow file',
           items: [
             { slug: 'docs/pipeline-reference' },
-            { slug: 'docs/cli' },
-            { slug: 'docs/daemon' },
-            { slug: 'docs/desktop' },
+            { slug: 'docs/ref-project' },
+            { slug: 'docs/ref-steps' },
+            { slug: 'docs/ref-triggers' },
+            { slug: 'docs/ref-notify' },
+            { slug: 'docs/ref-env' },
           ],
         },
+        { label: 'Commands and daemon', items: [{ slug: 'docs/cli' }, { slug: 'docs/daemon' }] },
+        {
+          label: 'TRUSS Desktop',
+          items: [
+            { slug: 'docs/desktop' },
+            { slug: 'docs/desktop-dashboard' },
+            { slug: 'docs/desktop-flows' },
+            { slug: 'docs/desktop-runs' },
+            { slug: 'docs/desktop-monitor' },
+          ],
+        },
+        { label: 'Concepts', items: [{ slug: 'docs/how-a-run-works' }] },
         { label: 'Help', items: [{ slug: 'docs/troubleshooting' }] },
-        { label: 'For contributors', items: [{ slug: 'docs/architecture' }] },
       ],
     }),
   ],

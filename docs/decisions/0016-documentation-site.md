@@ -42,6 +42,10 @@ The site is served from a base path set by `SITE_URL` and `SITE_BASE` (default: 
   uploading it as a Pages package (`actions/upload-pages-artifact`, `actions/deploy-pages`, pinned by
   commit). There is no `gh-pages` branch. `site/public/.nojekyll` is part of the package. The one
   setting that is the repository's own is Pages > Source: "GitHub Actions".
+- Docs look (amendment, 2026-12-01): the docs use Starlight's own design, fonts and theme select, in
+  the TRUSS colours (`brand.css`); the custom theme toggle and the IBM Plex fonts are for the home
+  page only. Code blocks keep the brand's syntax colours, with Starlight's frame and copy button,
+  and every block is a plain code frame (no terminal window). The home page is unchanged.
 
 ## Consequences
 

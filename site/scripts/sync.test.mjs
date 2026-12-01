@@ -9,7 +9,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'sync.mjs');
-const PAGES = ['overview', 'getting-started', 'guide-schedules', 'guide-hooks', 'guide-notifications', 'guide-variables', 'cli-guide', 'guide-platforms', 'how-a-run-works', 'GLOSSARY', 'pipeline-reference', 'cli', 'daemon', 'desktop', 'troubleshooting', 'architecture'];
+const PAGES = ['overview', 'install', 'getting-started', 'guide-schedules', 'guide-hooks', 'guide-notifications', 'guide-variables', 'guide-debugging', 'cli-guide', 'guide-platforms', 'pipeline-reference', 'ref-project', 'ref-steps', 'ref-triggers', 'ref-notify', 'ref-env', 'cli', 'daemon', 'desktop', 'desktop-dashboard', 'desktop-flows', 'desktop-runs', 'desktop-monitor', 'how-a-run-works', 'troubleshooting'];
 
 // A repository with the files sync reads. `page` is the body of docs/getting-started.md.
 function fixture(page) {
@@ -98,7 +98,7 @@ test('mermaid blocks become escaped <pre class="mermaid"> blocks', () => {
 
 test('front matter has the title and description, the H1 is dropped', () => {
   const r = run(fixture('# Original title\n\nThe **first** paragraph has `code` and a [link](cli.md).\n\nSecond.\n'));
-  assert.match(r.page, /^---\ntitle: "Getting started"\ndescription: "The first paragraph has code and a link\."\neditUrl: "https:\/\/github\.com\/afri-bit\/truss\/edit\/main\/docs\/getting-started\.md"\n---\n/);
+  assert.match(r.page, /^---\ntitle: "Quick start"\ndescription: "The first paragraph has code and a link\."\neditUrl: "https:\/\/github\.com\/afri-bit\/truss\/edit\/main\/docs\/getting-started\.md"\n---\n/);
   assert.doesNotMatch(r.page, /Original title/);
 });
 
@@ -155,4 +155,16 @@ test('fonts are bundled assets (so the base path applies in dev too); the licenc
   assert.ok(existsSync(join(f.site, 'src', 'assets', 'fonts', 'a.woff2')));
   assert.ok(!existsSync(join(f.site, 'public', 'fonts', 'a.woff2')), 'not as a public path');
   assert.ok(existsSync(join(f.site, 'public', 'fonts', 'OFL.txt')));
+});
+
+test('a stale Astro page cache is dropped, so pages never link to a stylesheet that is gone', () => {
+  const f = fixture('# T\n\nBody.\n');
+  const cache = join(f.site, 'node_modules', '.astro');
+  mkdirSync(cache, { recursive: true });
+  writeFileSync(join(cache, 'data-store.json'), '{}');
+  writeFileSync(join(cache, 'keep.txt'), 'x');
+  const r = run(f);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!existsSync(join(cache, 'data-store.json')));
+  assert.ok(existsSync(join(cache, 'keep.txt')), 'other cache files stay');
 });

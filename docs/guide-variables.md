@@ -1,71 +1,106 @@
 # Variables and secrets
 
-Define a value once and use it everywhere; keep passwords and tokens out of your files.
+Set a value once and use it in every step. Keep passwords and tokens out of your files.
 
-## Define once
+## 1. Set a variable
 
-Put what every flow of the project needs in `truss.yaml`, and build on it in a flow:
+`env` sets environment variables for a step's command. You can put it at four levels; the nearest
+level wins:
+
+```yaml
+# truss.yaml: every flow of the project
+env:
+  REGION: eu
+```
+
+```yaml
+# .truss/flows/deploy.yaml
+env:                       # every step of this flow
+  STAGE: staging
+jobs:
+  release:
+    env:                   # every step of this job
+      RETRIES: 3
+    steps:
+      - id: push
+        env:               # this step only
+          STAGE: prod
+        run: ./push.sh "$REGION" "$STAGE"
+```
+
+Values are text: `RETRIES: 3` sets the string `3`. Do not put secrets in `env`; the file is plain text.
+
+## 2. Build a value from another: `${NAME}`
+
+A value in `env`, and a `dir` or `workdir`, can use other variables:
 
 ```yaml
 # truss.yaml
-version: "1"
-project:
-  name: photos
 env:
   DATA: ${HOME}/photo-data
 ```
 
 ```yaml
-# in .truss/flows/sort.yaml (with version and flow as usual)
+# .truss/flows/sort.yaml
 env:
-  INBOX: ${DATA}/inbox              # from the project
-  PATH: ${TRUSS_PROJECT_DIR}/bin:${PATH}
+  INBOX: ${DATA}/inbox                         # from the project
+  PATH: ${TRUSS_PROJECT_DIR}/bin:${PATH}       # adds to your PATH
 steps:
   - id: sort
     dir: ${INBOX}
     run: sort-photos
 ```
 
-`env` can also be set on a job or a step; the nearest wins. `${NAME}` is replaced by TRUSS before
-the step starts, the same way on every system. `$$` is a literal `$`. See
-[the order of the layers](how-a-run-works.md#the-environment-of-a-step).
+- TRUSS replaces `${NAME}` before the step starts, the same way on every system. A variable that
+  is not set gives an empty text; a `dir` that uses an unset variable fails the step.
+- `$$` is a literal `$`. A single `$` is left for the shell (`$HOME`).
+- Inside the `run` command, quote variables as your shell needs: `cd "$INBOX"`.
 
-## What TRUSS tells every step
+## 3. What TRUSS sets for you
+
+Every step gets these, however the run started:
 
 | Variable | Value |
 |---|---|
-| `TRUSS_FLOW`, `TRUSS_STEP`, `TRUSS_JOB` | where the step is |
-| `TRUSS_RUN_ID`, `TRUSS_TRIGGER`, `TRUSS_ATTEMPT` | which run and why |
-| `TRUSS_PROJECT_DIR` | the project root |
-| `TRUSS_TEMP_DIR` | a folder for this run only |
+| `TRUSS_FLOW`, `TRUSS_JOB`, `TRUSS_STEP` | where the step is |
+| `TRUSS_RUN_ID`, `TRUSS_TRIGGER`, `TRUSS_ATTEMPT` | which run, why it started, and which try |
+| `TRUSS_PROJECT_DIR` | the project folder |
+| `TRUSS_TEMP_DIR` | a folder for this run only; removed when the run ends |
 | `TRUSS_DATA_DIR`, `TRUSS_CACHE_DIR` | folders that stay between runs |
-| `TRUSS_OS`, `TRUSS_ARCH` | the system |
+| `TRUSS_OS`, `TRUSS_ARCH` | `linux`, `darwin` or `windows`; `amd64` or `arm64` |
+| `TRUSS_CHANGED_FILES` | for a [file hook](guide-hooks.md): the list of changed paths |
 
-The [reference](pipeline-reference.md#built-in-variables) has them all. A file cannot set them, except `TRUSS_DATA_DIR` and `TRUSS_CACHE_DIR`.
+A file cannot set these, except `TRUSS_DATA_DIR` and `TRUSS_CACHE_DIR`. Details are in the
+[variables reference](ref-env.md#built-in-variables).
 
-## Secrets
+## 4. Use a secret
+
+A secret is stored once on your machine and handed only to the steps that ask for it.
 
 ```console
-$ truss secret set NPM_TOKEN          # asked twice, never echoed
-$ truss secret list                   # names only
+$ truss secret set NPM_TOKEN        # asked twice, nothing is shown
+$ truss secret list                 # names only, never values
 ```
 
 ```yaml
 steps:
   - id: publish
-    secrets: [NPM_TOKEN]              # only this step gets it, as $NPM_TOKEN
+    secrets: [NPM_TOKEN]            # this step gets $NPM_TOKEN
     run: npm publish
 ```
 
-- In a run of a flow that declares secrets, every stored secret's value is replaced by `***` in its log.
-- Only the steps that list a secret get it. `${NPM_TOKEN}` in `env` does not read the store.
-- The store is a file (`~/.truss/secrets.json`) only you can read on Linux and macOS; on Windows it has the permissions of your profile folder. It is not encrypted.
+- `secrets` works at the top of the file, on a job and on a step.
+- A secret that is not stored fails the run **before** any step starts, and the error names it.
+- In the log, the value of every stored secret is replaced by `***` (when the flow uses secrets).
+  That is exact text matching: a step that encodes, splits or writes the value elsewhere is not covered.
+  Do not print secrets, and do not run `env` or `set -x` in a step that has them.
+- The store is a file, `secrets.json`, in your TRUSS home (`~/.truss`). Only you can read it on Linux
+  and macOS; on Windows it has the permissions of your user profile. It is **not encrypted**.
 
-## Passing values between steps
+## 5. Pass a value from one step to the next
 
-Each step is its own process: a variable one step `export`s does not reach the next. Today, share
-values through `env`, or through a file in `$TRUSS_TEMP_DIR` (one run) or `$TRUSS_DATA_DIR` (across
-runs):
+Each step is its own process, so `export` in one step does not reach the next. Write the value to a
+file in `$TRUSS_TEMP_DIR` (kept for one run) or `$TRUSS_DATA_DIR` (kept between runs):
 
 ```yaml
 steps:
@@ -76,12 +111,18 @@ steps:
     run: go build -ldflags "-X main.v=$(cat "$TRUSS_TEMP_DIR/version")" ./...
 ```
 
-## See what a step gets
-
-`--env` sets a variable as given; values the file builds from other variables are not worked out
-again, so set the one the step uses (`INBOX`, not `DATA`).
+## 6. See what a step gets
 
 ```console
-$ truss flows show sort sort          # every variable, where it comes from, set or missing
-$ truss run sort --step sort --env INBOX=/tmp/test-inbox
+$ truss flows show deploy push                 # every variable, where it comes from, set or missing
+$ truss run deploy --step push --env STAGE=test
 ```
+
+`--env` sets a variable exactly as given. A value built from other variables is not worked out
+again, so set the variable the step reads (`INBOX`, not `DATA`).
+[Debug a flow](guide-debugging.md) shows this in full.
+
+## Which value wins?
+
+From weakest to strongest: the environment TRUSS started in, the built-in variables, `truss.yaml`
+`env`, flow `env`, job `env`, step `env`, `--env` on the command line, then `secrets`.

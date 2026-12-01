@@ -8,7 +8,7 @@ truss <command> [arguments]
 ```
 
 New to the command line? [Using the command line](cli-guide.md) is a tour with recipes. This page is
-the reference.
+the reference: every command, grouped by what you want to do.
 
 Every command exits `0` on success and `1` on any error (`truss help exit-codes`). An error is a
 line on standard error that starts with `error:`, sometimes followed by a `hint:` line with what to
@@ -61,18 +61,17 @@ daemon. Most take `--json` for scripts ([Using the command line](cli-guide.md#sc
 | `truss projects [list] [--json]` | The projects the daemon knows, from the files it has registered, with counts of flows, running, paused and invalid. | needed |
 | `truss flows [list] [--json]` | The flows of this project with steps, schedules and whether the daemon has them (`registered`, `paused`, `not-registered`, or `unknown` without a daemon). A flow that does not load is listed with its error. | optional |
 | `truss flows show <name\|path> [--json]` | One flow: concurrency, overlap, the **names** of environment variables and secrets (never values), schedules, and a table of its steps. | optional |
-| `truss flows show <name\|path> <step> [--values] [--json]` | One step: its command, the steps before and after it, its settings, and a table of the environment it can use with where each value comes from. Secrets show as `set` or `missing`; token-like names show `***`. `--values` also shows the values of host variables the command reads. See [Debugging a step](cli-guide.md#debugging-a-step). | optional |
+| `truss flows show <name\|path> <step> [--values] [--json]` | One step: its command, the steps before and after it, its settings, and a table of the environment it can use with where each value comes from. Secrets show as `set` or `missing`; token-like names show `***`. `--values` also shows the values of host variables the command reads. See [Debug a flow](guide-debugging.md). | optional |
 | `truss flows graph <name\|path>` | The steps in stages; steps in one stage can run together. | no |
 | `truss pipelines show <name> [--json]` | One registered flow: state, file, project, schedules with next run, steps, latest runs. | needed |
 | `truss schedules [list] [--json]` | Every schedule of every registered flow, soonest first. | needed |
 | `truss env` | The TRUSS home and where it comes from, the registry, secrets file and daemon log paths, the project, and whether a daemon runs. No secret name or value. | optional |
 
-`flows` reads files and `pipelines` asks the daemon: a flow is a file in `.truss/flows/`, a flow
-is a file the daemon has registered ([glossary](GLOSSARY.md)).
+`flows` reads the files of your project. `pipelines` asks the daemon about the flows it has registered.
 
 ```console
 $ truss status
-TRUSS      0.2.0 (linux/amd64)
+TRUSS      0.3.0 (linux/amd64)
 Project    demo, 3 flows in .truss/flows/
 Daemon     running, pid 4121, up 2h 5m, 127.0.0.1:7878
 Desktop    http://127.0.0.1:7878/ (open it with: truss desktop)
@@ -110,7 +109,7 @@ to your shell profile:
 | `truss run <name\|path> --track` | The same, and also reports the run to the daemon, which must be running. |
 | `truss run <name\|path> --step <id> [--with-needs]` | A debug run: only that step. The steps it needs are not run and the step starts as if they had succeeded; `--with-needs` runs them too. The log is printed, and the saved `run.log` is not replaced. |
 | `truss run <name\|path> --from <id>` | A debug run of the step and every step that needs it. Jobs after the step keep their `if`; only the job of the step you named loses it. |
-| `truss run <name\|path> --notify` | Sends the flow's [notifications](pipeline-reference.md#notify-hear-how-a-run-ended) when the run ends, as the daemon would. A notification that fails is reported and does not change the exit code. |
+| `truss run <name\|path> --notify` | Sends the flow's [notifications](ref-notify.md) when the run ends, as the daemon would. A notification that fails is reported and does not change the exit code. |
 | `truss run <name\|path> --env NAME=VALUE` | Sets or replaces an environment variable for the steps that run, above everything in the file. Repeatable; works with a whole run too. A secret cannot be set this way: use `truss secret set`. |
 | `truss validate [<name\|path>]` | Checks one flow and prints its schedules and steps. With no argument, checks `truss.yaml` and every flow. Runs nothing. |
 | `truss help`, `truss version` | Usage and version. |
@@ -119,7 +118,7 @@ A debug run does not combine with `--track`. `--step`, `--from`, `--with-needs` 
 
 `truss run` does not talk to the daemon, so the run does not appear in `truss runs` or in Desktop (add `--track`, below). It prints the run log as it happens and keeps the last one in `.truss/state/<name>/run.log`.
 Interrupting it (Ctrl-C) ends every running step. Schedules in the file are ignored: `run`
-means now. Steps start in the working directory, which is the project root when you run TRUSS from the project folder. The layout is in [Project layout](pipeline-reference.md#project-layout).
+means now. Steps start in the working directory, which is the project root when you run TRUSS from the project folder. The layout is in [Project layout](ref-project.md).
 
 ```console
 $ truss run hello
@@ -140,7 +139,7 @@ A line that starts with `====` after the time is a heading. It opens the setup (
 machine the steps run on), a step, or the summary. Everything a step prints is labelled
 `step <id> |`, so what TRUSS says and what your commands print cannot be mixed up, even when
 steps run at the same time. Desktop shows the same text as one card per step
-([Desktop](desktop.md#the-run-page)). A step that is retried gets a heading for each attempt.
+([Desktop](desktop-runs.md#reading-the-log)). A step that is retried gets a heading for each attempt.
 
 ### Flow arguments
 
@@ -173,13 +172,13 @@ $ printf %s "$NPM_TOKEN" | truss secret set NPM_TOKEN
 secret NPM_TOKEN saved
 ```
 
-Secrets live in `secrets.json` in the [TRUSS home](daemon.md#where-state-lives). They are **not
+Secrets live in `secrets.json` in the [TRUSS home](daemon.md#where-the-daemon-keeps-things). They are **not
 encrypted**. On Linux and macOS the file is `0600` and TRUSS refuses to read it if others can.
 On Windows there are no mode bits: the file relies on the permissions it inherits from your user
 profile, and TRUSS does not change them; if you point `TRUSS_HOME` at a shared folder, nothing
 checks it. On systems other than Linux, macOS and Windows, and when standard input is not a console
 (some Windows terminals such as Git Bash), `set` reads the value from standard input with no prompt. The daemon has no API for secrets. Flows use them
-through [`secrets`](pipeline-reference.md#secrets).
+through [`secrets`](ref-env.md#secrets).
 
 ## The daemon
 
@@ -189,7 +188,7 @@ through [`secrets`](pipeline-reference.md#secrets).
 | `truss daemon stop [--wait]` | Stops it. Active runs are cancelled: each step is asked to stop and killed after its `kill_timeout`. `--wait` first waits until no run is running or queued; a run a schedule starts meanwhile is waited for too, and Ctrl-C ends the wait. |
 | `truss daemon status [--json]` | Says whether it runs, where, how busy it is, and whether it starts at login. Exits `1` when it does not run. `--json` prints `{"running": ..., "daemon": ...}` and keeps the exit code. |
 | `truss daemon logs [-n <lines>] [--follow]` | Prints the last 50 lines (or `-n`) of the daemon's own log, and with `--follow` keeps printing until Ctrl-C. Reads a file, so it works when the daemon is stopped. |
-| `truss daemon config [--json]` | Shows each daemon setting (`address`, `max_runs`, `history`), its value and where it comes from: a `TRUSS_DAEMON_*` variable, `config.yaml` or the default. See [Configuration](daemon.md#configuration). |
+| `truss daemon config [--json]` | Shows each daemon setting (`address`, `max_runs`, `history`), its value and where it comes from: a `TRUSS_DAEMON_*` variable, `config.yaml` or the default. See [Settings](daemon.md#settings). |
 | `truss daemon run` | Runs the service in the terminal, logging to standard error. For debugging and for service managers. |
 | `truss daemon install` | Makes the daemon start at login: a systemd user unit (Linux), a launchd agent (macOS) or a Task Scheduler task (Windows). Needs no root or administrator rights. Refuses a binary in a temporary directory. See [Starting at login](daemon.md#starting-at-login). |
 | `truss daemon uninstall` | Removes what `install` created, and nothing else. |
@@ -251,7 +250,7 @@ flows](daemon.md#registering-flows)).
 | `truss runs show <run-id\|last> [--flow <name>] [--json]` | One run: status, reason, trigger, times, each step's status, exit code, time and attempt, and a timeline. `last` is the newest run (of `--flow` if given; `--pipeline` is its older name). Exits `0` even for a failed run: it answers a question. |
 | `truss logs <run-id>` | Prints a run log. `--follow` keeps printing until the run ends. |
 | `truss cancel <run-id>` | Ends a queued or running run. |
-| `truss cache clear <name>` | Empties the flow's cache folder. Needs no daemon. For a daemon run, see [the daemon page](daemon.md#data-and-cache-folders). |
+| `truss cache clear <name>` | Empties the flow's cache folder. Needs no daemon. For a daemon run, see [the daemon page](daemon.md#where-the-daemon-keeps-things). |
 
 A flow may be called `show`: `truss runs show` alone still lists its runs, and only `truss runs show <something>`
 shows a run.
@@ -263,4 +262,4 @@ shows a run.
 | Variable | Meaning |
 |---|---|
 | `TRUSS_HOME` | Where the daemon keeps its state. Default: `.truss` in your home directory. |
-| `TRUSS_DAEMON_ADDRESS`, `TRUSS_DAEMON_MAX_RUNS`, `TRUSS_DAEMON_HISTORY` | Daemon settings; they win over `config.yaml` and lose to a flag. See [Configuration](daemon.md#configuration). |
+| `TRUSS_DAEMON_ADDRESS`, `TRUSS_DAEMON_MAX_RUNS`, `TRUSS_DAEMON_HISTORY` | Daemon settings; they win over `config.yaml` and lose to a flag. See [Settings](daemon.md#settings). |

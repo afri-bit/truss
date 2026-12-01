@@ -1,8 +1,8 @@
 # What TRUSS is
 
 TRUSS runs your workflows on your own machine: by hand, on a schedule, when files change, or after
-another workflow, and it remembers every run. A workflow is a **flow**: a YAML file of steps, each
-a command for the system shell (`sh`, or `cmd` on Windows).
+another workflow. It remembers every run. A workflow is a **flow**: a YAML file of steps, each
+step a command for your system's shell.
 
 ```yaml
 # .truss/flows/backup.yaml
@@ -21,21 +21,19 @@ steps:
 
 ## What you get
 
-- **Run here, now.** `truss run backup` runs the flow here, prints a readable log and keeps it.
-- **Run on its own.** A small background service, the [daemon](daemon.md), starts flows on a
+- **Run a flow here and now.** `truss run backup` runs it, prints a readable log and keeps it.
+- **Run it on its own.** A small background service, the [daemon](daemon.md), starts flows on a
   schedule, when files change, or after another flow, and keeps their history.
-- **Know what happened.** `truss runs`, `truss status`, a terminal dashboard and
-  [TRUSS Desktop](desktop.md) in your browser show every run, step and exit code; a failure can
-  notify you.
-- **Fix it fast.** `truss flows show backup copy` shows a step's command and everything it can use;
-  `truss run backup --step copy` runs just that step.
+- **See what happened.** The command line and [TRUSS Desktop](desktop.md) show every run, every
+  step and every exit code. A failure can notify you.
+- **Fix it fast.** Look at one step and run only that step ([debug a flow](guide-debugging.md)).
 
-## When TRUSS fits, and when something else does
+## Is TRUSS the right tool?
 
 | You want to | Use |
 |---|---|
-| Run a build, a sync, a backup or a report on your machine, by hand or on a schedule, and see how it went | TRUSS |
-| Build and test on every push, on GitHub's or Jenkins' machines | Your CI. It can call `truss run` so the same flow runs on your laptop and in CI. |
+| Run a build, sync, backup or report on your machine, by hand or on a schedule, and see how it went | TRUSS |
+| Build and test on every push, on GitHub's or Jenkins' machines | Your CI. It can call `truss run`, so the same flow runs on your laptop and in CI. |
 | Run GitHub Actions workflows locally | [act](https://github.com/nektos/act) |
 | A list of commands for a project, without history or schedules | Make or [Task](https://taskfile.dev). A TRUSS step can call `make` or `task`. |
 | One command at a fixed time, nothing else | cron or a systemd timer |
@@ -45,21 +43,31 @@ steps:
 | Word | Meaning |
 |---|---|
 | **Project** | A folder with a `truss.yaml`. Its flows are files in `.truss/flows/`. |
-| **Flow** | One YAML file: what to run and when. Older text says "pipeline". |
-| **Step** | One command of a flow. Steps can depend on each other (`needs`). |
+| **Flow** | One YAML file: what to run and when. |
+| **Step** | One command of a flow. A step can wait for other steps (`needs`). |
 | **Job** | A named group of steps that run one after another. |
 | **Run** | One execution of a flow, with its log and result. |
-| **Trigger** | Why a run started: `manual`, `schedule`, `file`, `run`, `local`, `catch-up`. |
+| **Trigger** | Why a run started: `manual`, `schedule`, `catch-up`, `file`, `run` or `local`. |
 | **Daemon** | The background service that starts flows and keeps their history. |
 
-The [glossary](GLOSSARY.md) has every term.
+## Where TRUSS is going
 
-## Where to read next
+These are planned and not available yet:
+
+- Install with Homebrew, Scoop or a one-line script.
+- Pass values from one step to the next.
+- Choose the shell of a step, so one file runs on every system.
+- Run TRUSS inside GitHub Actions and Jenkins.
+- Let an AI assistant run your flows, safely, through an MCP server.
+
+## Where to start
 
 | To | Read |
 |---|---|
-| Set up a project in five minutes | [Getting started](getting-started.md) |
-| Do one thing (a schedule, a hook, a notification, variables) | The guides: [schedules](guide-schedules.md), [hooks](guide-hooks.md), [notifications](guide-notifications.md), [variables and secrets](guide-variables.md), [Windows, macOS and Linux](guide-platforms.md) |
-| Understand how a run works | [How a run works](how-a-run-works.md) |
-| Look up a field or a command | [Flow file reference](pipeline-reference.md), [command line](cli.md), [the daemon](daemon.md) |
+| Install TRUSS | [Install](install.md) |
+| Run your first flow in five minutes | [Quick start](getting-started.md) |
+| Do one thing: a schedule, a hook, a notification, a secret | The guides, starting with [schedules](guide-schedules.md) |
+| Look up a key of the flow file | [Flow file reference](pipeline-reference.md) |
+| Look up a command | [Command line reference](cli.md) |
+| Use the browser dashboard | [TRUSS Desktop](desktop.md) |
 | Fix a problem | [Troubleshooting](troubleshooting.md) |

@@ -9,10 +9,14 @@ Dates below are when a release was made. 0.1.0 is the first release.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+Set it and forget it: robust runs, hooks on file changes, notifications, built-in variables, a daemon config file, one vocabulary (flow), a neater command line, `truss init` and user documentation.
+
 ### Added
 
-- Documentation for users, in sections  
-  The docs gain an overview (what TRUSS is and when to use it), guides for schedules, hooks, notifications, variables and secrets, and Windows/macOS/Linux, a page on how a run works (processes, the environment of a step, stopping) and a troubleshooting page. The site's sidebar reads Start here, Guides, Concepts, Reference, Help (specs/032-user-docs).
+- Documentation for users, rewritten  
+  The site now holds only what a user needs: Start here (what TRUSS is, install, quick start), Guides (schedules, hooks, notifications, variables and secrets, debugging, the command line, Windows/macOS/Linux), a Flow file reference with every key marked required or optional (project and files, steps and jobs, triggers, notify, variables and secrets), the command and daemon reference, a page for each screen of TRUSS Desktop, how a run works, and troubleshooting. The glossary, the architecture and the daemon's HTTP API stay in the repository's `docs/` folder for contributors (specs/032-user-docs).
 
 - `truss init`: set up a project by answering a few questions  
   `truss init` writes `truss.yaml` and a first flow from a template it suggests from your files (Go, Node.js, Python, Make, a backup, or a plain start), started by hand, on a schedule in plain words or when files change, with a desktop notification on failure if you like. `--yes` takes every suggestion. `truss flows new <name>` adds another flow (specs/031-truss-init).
@@ -140,6 +144,7 @@ The first release: run a pipeline file by hand, or let the daemon run it on a sc
 
 - `truss run` no longer writes through symbolic links a repository can carry in `.truss`. A link planted at `.truss/run.log.tmp` used to receive the run log, overwriting a file outside the folder. A `.truss`, `.truss/data` or `.truss/data/cache` that is a link is now refused before any step starts; before, the run log, data and cache went into the folder the link pointed to (specs/002-local-run-log FR-018).
 
-[Unreleased]: https://github.com/afri-bit/truss/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/afri-bit/truss/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/afri-bit/truss/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/afri-bit/truss/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/afri-bit/truss/releases/tag/v0.1.0

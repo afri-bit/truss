@@ -58,15 +58,15 @@ export const trussDark = make('truss-dark', 'dark', {
 });
 
 export const trussLight = make('truss-light', 'light', {
-  bg: '#f8f9fa',
-  fg: '#232932',
-  comment: '#5b6470',
-  string: '#17703a',
-  number: '#7d5d00',
-  keyword: '#8a5206',
-  punct: '#464e5a',
-  fn: '#1a5fb8',
-  type: '#0f6e6e',
-  key: '#36597f',
-  bad: '#c9312b',
+  bg: '#f6f8fa',
+  fg: '#1f2328',
+  comment: '#6a737d',
+  string: '#116329',
+  number: '#a8480a',
+  keyword: '#9a4a06',
+  punct: '#57606a',
+  fn: '#0550ae',
+  type: '#0a6c70',
+  key: '#0550ae',
+  bad: '#cf222e',
 });
