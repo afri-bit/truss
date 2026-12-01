@@ -39,8 +39,8 @@
 }
 
 :root[data-theme='light'] {
-  /* Layers read apart: white page, a cool grey for the sidebar and the nav, a darker grey for code
-     and tables, and lines that show. Text, accents and states are strong enough to tell apart. */
+  /* Light scheme: white page, a cool grey for the sidebar and nav, a darker grey for code and
+     tables, lines that show, and a stronger amber. Colours only; the dark scheme is unchanged. */
   --tr-bg: #ffffff;
   --tr-surface: #f2f4f8;
   --tr-surface-2: #f6f8fb;
@@ -63,6 +63,5 @@
   --tr-bad: #c0281f;
   --tr-warn: #8a5f00;
   --tr-off: #6b7480;
-  --tr-code-bg: #eef1f6;
   color-scheme: light;
 }

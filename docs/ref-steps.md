@@ -91,7 +91,7 @@ with a non-zero code, cannot start, is ended by a signal, or runs longer than it
 A failed attempt is run again, and `timeout` applies to each attempt. The result of the step is its
 last attempt. The log shows every attempt under its own heading, and a retry line between them:
 
-```log
+```text
 step fetch finished duration 0.210s exit 22
 step fetch retry 2 of 3 in 10.000s
 ```

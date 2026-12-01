@@ -3,7 +3,7 @@
 `truss` is one binary. Two commands work on their own; the rest talk to the
 [daemon](daemon.md).
 
-```bash
+```text
 truss <command> [arguments]
 ```
 
