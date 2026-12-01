@@ -871,7 +871,7 @@ func TestDaemon_AProjectFlowGetsTheProjectEnv(t *testing.T) {
 	if _, err := c.Register(ctx, api.RegisterRequest{Path: flow}); err != nil {
 		t.Fatal(err)
 	}
-	if got := pwdLine(t, c, "projenv"); got != filepath.Join(root, "sub") {
+	if got := filepath.Clean(pwdLine(t, c, "projenv")); got != filepath.Join(root, "sub") {
 		t.Fatalf("WHERE = %q, want %q", got, filepath.Join(root, "sub"))
 	}
 }
