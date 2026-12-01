@@ -97,3 +97,12 @@ in CI.
   `@supports` guard), a screen-reader pass, and the first runs of the CI job and of the deploy (they need
   the pull request and the Pages setting). Checked locally: the workflow parses, every action is pinned
   to a commit, and `dist/.nojekyll` is in the build output.
+
+## Amendment (2026-12-01)
+
+The maintainer asked for the docs to return to Starlight's own design, with the TRUSS colour code.
+The docs no longer use the custom theme toggle (`ThemeToggle.astro` is removed; Starlight's own
+select is back) or IBM Plex; the light scheme uses Starlight's greys with the amber accent. The
+statements above about the toggle and the Plex type apply to the home page only. The dev server and
+the build start without warnings (an `i18n` collection, a 404 page and a chunk limit are declared).
+

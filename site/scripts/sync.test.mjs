@@ -156,3 +156,15 @@ test('fonts are bundled assets (so the base path applies in dev too); the licenc
   assert.ok(!existsSync(join(f.site, 'public', 'fonts', 'a.woff2')), 'not as a public path');
   assert.ok(existsSync(join(f.site, 'public', 'fonts', 'OFL.txt')));
 });
+
+test('a stale Astro page cache is dropped, so pages never link to a stylesheet that is gone', () => {
+  const f = fixture('# T\n\nBody.\n');
+  const cache = join(f.site, 'node_modules', '.astro');
+  mkdirSync(cache, { recursive: true });
+  writeFileSync(join(cache, 'data-store.json'), '{}');
+  writeFileSync(join(cache, 'keep.txt'), 'x');
+  const r = run(f);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!existsSync(join(cache, 'data-store.json')));
+  assert.ok(existsSync(join(cache, 'keep.txt')), 'other cache files stay');
+});

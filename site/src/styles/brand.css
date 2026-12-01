@@ -1,13 +1,15 @@
-/* The TRUSS brand on Starlight: this file replaces the default blue-and-purple theme.
-   Starlight's variables are mapped onto the tokens in tokens.css. */
+/* The docs use Starlight's own design and layout, in the TRUSS colours: amber on graphite.
+   Dark: Desktop's graphite and amber (tokens.css). Light: Starlight's own light greys, with the
+   amber accent. No violet anywhere: Starlight's purple (used by tips) becomes teal, its blue the
+   run blue. */
 @import './tokens.css';
 
 :root {
-  --sl-font: var(--tr-sans);
-  --sl-font-mono: var(--tr-mono);
-
-  /* A wider reading column than Starlight's 45rem; the table of contents moves right with it. */
+  /* A wider reading column than Starlight's 45rem. */
   --sl-content-width: 60rem;
+
+  --sl-hue-purple: 178;
+  --sl-hue-blue: 214;
 
   /* Starlight's greys, dark scheme: Desktop's graphite ramp. */
   --sl-color-white: var(--tr-ink);
@@ -19,15 +21,10 @@
   --sl-color-gray-6: var(--tr-surface);
   --sl-color-black: var(--tr-bg);
 
-  /* The accent is amber. In the dark scheme a link is amber text; a filled control is amber with ink. */
+  /* The accent is amber: links and the current page are amber text, a filled control is amber. */
   --sl-color-accent-low: var(--tr-accent-soft);
   --sl-color-accent: var(--tr-accent);
   --sl-color-accent-high: var(--tr-accent-text);
-
-  /* No violet anywhere: Starlight's purple (used by tips) becomes teal, its blue the run blue. */
-  --sl-hue-purple: 178;
-  --sl-hue-blue: 214;
-
   --sl-color-bg-nav: var(--tr-surface);
   --sl-color-bg-sidebar: var(--tr-surface);
   --sl-color-bg-inline-code: var(--tr-surface-3);
@@ -35,45 +32,13 @@
   --sl-color-hairline-light: var(--tr-line-2);
   --sl-color-hairline-shade: var(--tr-bg);
   --sl-color-backdrop-overlay: rgba(6, 8, 11, 0.7);
-
-  --sl-line-height-headings: 1.15;
 }
 
+/* Light: Starlight's own greys, with an amber accent. Text on the accent is white (5:1 or more). */
 :root[data-theme='light'] {
-  --sl-color-white: var(--tr-ink);
-  --sl-color-gray-1: var(--tr-text);
-  --sl-color-gray-2: var(--tr-text-2);
-  --sl-color-gray-3: var(--tr-text-3);
-  --sl-color-gray-4: #8a93a0;
-  --sl-color-gray-5: var(--tr-line-2);
-  --sl-color-gray-6: var(--tr-line);
-  --sl-color-gray-7: var(--tr-surface-2);
-  --sl-color-black: var(--tr-bg);
-
-  /* Amber text on white needs the darker amber: 6:1 and more. */
-  --sl-color-accent-low: var(--tr-accent-soft);
-  --sl-color-accent: var(--tr-accent-text);
-  --sl-color-accent-high: #6a3a00;
-
-  --sl-color-bg: var(--tr-bg);
-  --sl-color-bg-nav: var(--tr-surface);
-  --sl-color-bg-sidebar: var(--tr-surface);
-  --sl-color-bg-inline-code: var(--tr-surface-3);
-  --sl-color-hairline: var(--tr-line);
-  --sl-color-hairline-light: var(--tr-line);
-  --sl-color-hairline-shade: var(--tr-line-2);
-}
-
-/* Light scheme, colours only: a tinted table header, a tinted current page in the sidebar, and a
-   visible edge on code blocks. */
-:root[data-theme='light'] .sl-markdown-content th {
-  background: var(--tr-surface-3);
-}
-:root[data-theme='light'] nav.sidebar a[aria-current='page'] {
-  background: var(--tr-accent-soft);
-}
-:root[data-theme='light'] .expressive-code {
-  --ec-brdCol: var(--tr-line-2);
+  --sl-color-accent-low: hsl(40, 100%, 91%);
+  --sl-color-accent: hsl(30, 92%, 38%);
+  --sl-color-accent-high: hsl(26, 91%, 33%);
 }
 
 /* Starlight pushes the content against the table of contents and gives the spare width to the
@@ -89,66 +54,17 @@
   }
 }
 
-/* Type: tight headings, regular body. */
-.sl-markdown-content :is(h1, h2, h3, h4) {
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-h1#_top,
-.content-panel h1 {
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.sl-markdown-content code {
-  font-feature-settings: 'zero' 1;
-}
-
-/* Sharp, small radii like Desktop: controls and code blocks 6px, inline code 4px. */
-.sl-markdown-content :not(pre) > code {
-  border-radius: 4px;
-}
-.sl-markdown-content table {
-  border-collapse: collapse;
-}
-.sl-markdown-content th {
-  font-weight: 600;
-}
-
-/* The one accent in navigation: the current page gets an amber bar, not a filled pill. */
-nav.sidebar a[aria-current='page'] {
-  background: transparent;
-  color: var(--sl-color-text-accent);
-  box-shadow: inset 2px 0 0 var(--tr-accent);
-}
-
-/* Diagrams (Mermaid) sit on a surface like a Desktop card. */
+/* Diagrams (Mermaid) sit on a surface. */
 pre.mermaid {
-  background: var(--tr-surface);
-  border: 1px solid var(--tr-line);
+  background: var(--sl-color-bg-inline-code);
+  border: 1px solid var(--sl-color-hairline-light);
   border-radius: 6px;
   padding: 1rem;
   overflow-x: auto;
   text-align: center;
-  font-family: var(--tr-sans);
 }
 pre.mermaid:not([data-processed]) {
-  color: var(--tr-text-3);
   white-space: pre;
   text-align: left;
-  font-family: var(--tr-mono);
   font-size: 0.8125rem;
-}
-
-/* Code blocks: no window look. A console block is a plain block like the others (no titlebar with
-   dots), and the copy button appears and works without a transition. */
-.expressive-code .frame.is-terminal > .header {
-  display: none;
-}
-.expressive-code .frame.is-terminal pre {
-  border-radius: calc(var(--ec-brdRad) + var(--ec-brdWd));
-  border-top: var(--ec-brdWd) solid var(--ec-brdCol);
-}
-.expressive-code .copy button,
-.expressive-code .copy .feedback {
-  transition: none;
 }

@@ -224,6 +224,11 @@ async function transform(page) {
   await writeFile(join(outDocs, `${page.slug}.md`), `${front}${out.join('\n')}\n`);
 }
 
+// Astro caches rendered pages in node_modules/.astro/data-store.json, with the name of the code
+// block stylesheet inside. A style change renames that stylesheet, and cached pages then link to a
+// file that is not there: code blocks lose their style. Drop the cache; Astro rebuilds it.
+await rm(join(site, 'node_modules', '.astro', 'data-store.json'), { force: true });
+
 await rm(outDocs, { recursive: true, force: true });
 await mkdir(outDocs, { recursive: true });
 for (const page of pages) await transform(page);
