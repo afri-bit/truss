@@ -54,6 +54,15 @@
   }
 }
 
+/* The current page in the sidebar: accent text on a light tint, not a solid fill, so it marks the
+   place without being the loudest colour on the page. */
+nav.sidebar [aria-current='page'],
+nav.sidebar [aria-current='page']:hover,
+nav.sidebar [aria-current='page']:focus {
+  background-color: color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
+  color: var(--sl-color-text-accent);
+}
+
 /* Diagrams (Mermaid) sit on a surface. */
 pre.mermaid {
   background: var(--sl-color-bg-inline-code);
