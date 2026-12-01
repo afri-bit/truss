@@ -15,8 +15,8 @@ Set it and forget it: robust runs, hooks on file changes, notifications, built-i
 
 ### Added
 
-- Documentation for users, in sections  
-  The docs gain an overview (what TRUSS is and when to use it), guides for schedules, hooks, notifications, variables and secrets, and Windows/macOS/Linux, a page on how a run works (processes, the environment of a step, stopping) and a troubleshooting page. The site's sidebar reads Start here, Guides, Concepts, Reference, Help (specs/032-user-docs).
+- Documentation for users, rewritten  
+  The site now holds only what a user needs: Start here (what TRUSS is, install, quick start), Guides (schedules, hooks, notifications, variables and secrets, debugging, the command line, Windows/macOS/Linux), a Flow file reference with every key marked required or optional (project and files, steps and jobs, triggers, notify, variables and secrets), the command and daemon reference, a page for each screen of TRUSS Desktop, how a run works, and troubleshooting. The glossary, the architecture and the daemon's HTTP API stay in the repository's `docs/` folder for contributors (specs/032-user-docs).
 
 - `truss init`: set up a project by answering a few questions  
   `truss init` writes `truss.yaml` and a first flow from a template it suggests from your files (Go, Node.js, Python, Make, a backup, or a plain start), started by hand, on a schedule in plain words or when files change, with a desktop notification on failure if you like. `--yes` takes every suggestion. `truss flows new <name>` adds another flow (specs/031-truss-init).

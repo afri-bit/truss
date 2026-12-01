@@ -9,7 +9,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'sync.mjs');
-const PAGES = ['overview', 'getting-started', 'guide-schedules', 'guide-hooks', 'guide-notifications', 'guide-variables', 'cli-guide', 'guide-platforms', 'how-a-run-works', 'GLOSSARY', 'pipeline-reference', 'cli', 'daemon', 'desktop', 'troubleshooting', 'architecture'];
+const PAGES = ['overview', 'install', 'getting-started', 'guide-schedules', 'guide-hooks', 'guide-notifications', 'guide-variables', 'guide-debugging', 'cli-guide', 'guide-platforms', 'pipeline-reference', 'ref-project', 'ref-steps', 'ref-triggers', 'ref-notify', 'ref-env', 'cli', 'daemon', 'desktop', 'desktop-dashboard', 'desktop-flows', 'desktop-runs', 'desktop-monitor', 'how-a-run-works', 'troubleshooting'];
 
 // A repository with the files sync reads. `page` is the body of docs/getting-started.md.
 function fixture(page) {
@@ -98,7 +98,7 @@ test('mermaid blocks become escaped <pre class="mermaid"> blocks', () => {
 
 test('front matter has the title and description, the H1 is dropped', () => {
   const r = run(fixture('# Original title\n\nThe **first** paragraph has `code` and a [link](cli.md).\n\nSecond.\n'));
-  assert.match(r.page, /^---\ntitle: "Getting started"\ndescription: "The first paragraph has code and a link\."\neditUrl: "https:\/\/github\.com\/afri-bit\/truss\/edit\/main\/docs\/getting-started\.md"\n---\n/);
+  assert.match(r.page, /^---\ntitle: "Quick start"\ndescription: "The first paragraph has code and a link\."\neditUrl: "https:\/\/github\.com\/afri-bit\/truss\/edit\/main\/docs\/getting-started\.md"\n---\n/);
   assert.doesNotMatch(r.page, /Original title/);
 });
 
