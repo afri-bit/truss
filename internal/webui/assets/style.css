@@ -11,55 +11,56 @@
 
 :root {
   /* surfaces */
-  --bg: #f3f4f6;
+  --bg: #f6f5f3;
   --surface: #ffffff;
-  --surface-2: #f8f9fa;
-  --surface-3: #eef0f3;
-  --side: #ebedf0;
-  --hover: rgba(20, 26, 36, 0.045);
-  --press: rgba(20, 26, 36, 0.08);
+  --surface-2: #faf9f7;
+  --surface-3: #f2f0ec;
+  --side: #eeece8;
+  --hover: rgba(26, 22, 18, 0.045);
+  --press: rgba(26, 22, 18, 0.08);
   /* lines */
-  --line: #e1e4e9;
-  --line-2: #d0d5dc;
-  --grid: #eceef2;
+  --line: #e7e4df;
+  --line-2: #d7d2ca;
+  --grid: #efece8;
   /* text */
-  --text: #161a20;
-  --text-2: #464e5a;
-  --text-3: #66707d;
+  --text: #0f0d0b;
+  --text-2: #57524b;
+  --text-3: #6b655d;
   --text-inv: #ffffff;
   /* brand + state */
-  --accent: #d48a1c;
-  --accent-ink: #1c1306;
-  --accent-text: #9a5d07;
-  --accent-soft: #fbf1e1;
-  --focus: #d48a1c;
-  --run: #1f6fd6;
-  --run-soft: #e7f0fc;
-  --ok: #1a7f43;
-  --ok-soft: #e5f4eb;
-  --bad: #c9312b;
-  --bad-soft: #fce9e8;
+  --accent: #f5a524;
+  --accent-ink: #1a1000;
+  --accent-text: #9c5400;
+  --accent-soft: #fdf2dc;
+  --focus: #c26a00;
+  --mark: #c26a00;
+  --run: #155fcc;
+  --run-soft: #e8f0fd;
+  --ok: #127535;
+  --ok-soft: #e7f6ec;
+  --bad: #c42619;
+  --bad-soft: #fdecea;
   --warn: #8f6b00;
   --warn-soft: #fbf3d6;
-  --off: #7b8490;
-  --off-soft: #eef0f2;
+  --off: #6b655d;
+  --off-soft: #f0eeea;
   /* data viz */
-  --series-1: #1f6fd6;
-  --series-2: #d48a1c;
-  --series-3: #7b8490;
+  --series-1: #155fcc;
+  --series-2: #c26a00;
+  --series-3: #8c877e;
   /* log: a terminal in both themes */
-  --log-bg: #0e1116;
-  --log-bar: #151a21;
-  --log-line: #232a33;
-  --log-text: #d5dbe3;
-  --log-dim: #7a8594;
-  --log-ok: #5ccf8a;
+  --log-bg: #0b0a09;
+  --log-bar: #151412;
+  --log-line: #292724;
+  --log-text: #dcd9d4;
+  --log-dim: #8c877e;
+  --log-ok: #3fcf8e;
   --log-bad: #ff7a70;
   --log-meta: #8fa6c4;
-  --log-hl: rgba(212, 138, 28, 0.14);
+  --log-hl: rgba(245, 165, 36, 0.14);
   /* depth */
-  --shadow-1: 0 1px 2px rgba(16, 22, 30, 0.05);
-  --shadow-pop: 0 8px 28px rgba(16, 22, 30, 0.14), 0 1px 3px rgba(16, 22, 30, 0.08);
+  --shadow-1: 0 1px 2px rgba(22, 18, 14, 0.05);
+  --shadow-pop: 0 8px 28px rgba(22, 18, 14, 0.14), 0 1px 3px rgba(22, 18, 14, 0.08);
   /* type */
   --sans: "Plex Sans", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Plex Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -75,80 +76,82 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #0c0e12;
-  --surface: #13161b;
-  --surface-2: #171b21;
-  --surface-3: #1d222a;
-  --side: #0f1216;
-  --hover: rgba(230, 236, 245, 0.05);
-  --press: rgba(230, 236, 245, 0.09);
-  --line: #242a33;
-  --line-2: #323a45;
-  --grid: #1c2129;
-  --text: #e5e9ef;
-  --text-2: #aab3bf;
-  --text-3: #808a97;
-  --accent: #eaa53e;
-  --accent-ink: #1a1105;
-  --accent-text: #f0b45a;
-  --accent-soft: #2a2114;
-  --focus: #eaa53e;
-  --run: #5b9cf0;
-  --run-soft: #142339;
-  --ok: #4cbf7b;
-  --ok-soft: #12271c;
-  --bad: #f0685f;
-  --bad-soft: #2f1716;
+  --bg: #0b0a09;
+  --surface: #151412;
+  --surface-2: #1a1916;
+  --surface-3: #211f1c;
+  --side: #0f0e0c;
+  --hover: rgba(236, 235, 232, 0.05);
+  --press: rgba(236, 235, 232, 0.09);
+  --line: #292724;
+  --line-2: #36332f;
+  --grid: #1e1c19;
+  --text: #ecebe8;
+  --text-2: #b3aea5;
+  --text-3: #8c877e;
+  --accent: #f5a524;
+  --accent-ink: #1a1000;
+  --accent-text: #ffb84d;
+  --accent-soft: #2b200d;
+  --focus: #f5a524;
+  --mark: #f5a524;
+  --run: #5aa2ff;
+  --run-soft: #13203a;
+  --ok: #3fcf8e;
+  --ok-soft: #0f2a1f;
+  --bad: #ff5d52;
+  --bad-soft: #34140f;
   --warn: #d8b24a;
   --warn-soft: #2a2413;
-  --off: #7f8996;
-  --off-soft: #1e232b;
-  --series-1: #5b9cf0;
-  --series-2: #eaa53e;
-  --series-3: #6f7987;
-  --log-bg: #0a0c10;
-  --log-bar: #11151b;
-  --log-line: #1d232c;
+  --off: #8f8a82;
+  --off-soft: #211f1c;
+  --series-1: #5aa2ff;
+  --series-2: #f5a524;
+  --series-3: #6d6860;
+  --log-bg: #080706;
+  --log-bar: #11100e;
+  --log-line: #211f1c;
   --shadow-1: none;
   --shadow-pop: 0 10px 34px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--line-2);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0c0e12;
-    --surface: #13161b;
-    --surface-2: #171b21;
-    --surface-3: #1d222a;
-    --side: #0f1216;
-    --hover: rgba(230, 236, 245, 0.05);
-    --press: rgba(230, 236, 245, 0.09);
-    --line: #242a33;
-    --line-2: #323a45;
-    --grid: #1c2129;
-    --text: #e5e9ef;
-    --text-2: #aab3bf;
-    --text-3: #808a97;
-    --accent: #eaa53e;
-    --accent-ink: #1a1105;
-    --accent-text: #f0b45a;
-    --accent-soft: #2a2114;
-    --focus: #eaa53e;
-    --run: #5b9cf0;
-    --run-soft: #142339;
-    --ok: #4cbf7b;
-    --ok-soft: #12271c;
-    --bad: #f0685f;
-    --bad-soft: #2f1716;
+    --bg: #0b0a09;
+    --surface: #151412;
+    --surface-2: #1a1916;
+    --surface-3: #211f1c;
+    --side: #0f0e0c;
+    --hover: rgba(236, 235, 232, 0.05);
+    --press: rgba(236, 235, 232, 0.09);
+    --line: #292724;
+    --line-2: #36332f;
+    --grid: #1e1c19;
+    --text: #ecebe8;
+    --text-2: #b3aea5;
+    --text-3: #8c877e;
+    --accent: #f5a524;
+    --accent-ink: #1a1000;
+    --accent-text: #ffb84d;
+    --accent-soft: #2b200d;
+    --focus: #f5a524;
+    --mark: #f5a524;
+    --run: #5aa2ff;
+    --run-soft: #13203a;
+    --ok: #3fcf8e;
+    --ok-soft: #0f2a1f;
+    --bad: #ff5d52;
+    --bad-soft: #34140f;
     --warn: #d8b24a;
     --warn-soft: #2a2413;
-    --off: #7f8996;
-    --off-soft: #1e232b;
-    --series-1: #5b9cf0;
-    --series-2: #eaa53e;
-    --series-3: #6f7987;
-    --log-bg: #0a0c10;
-    --log-bar: #11151b;
-    --log-line: #1d232c;
+    --off: #8f8a82;
+    --off-soft: #211f1c;
+    --series-1: #5aa2ff;
+    --series-2: #f5a524;
+    --series-3: #6d6860;
+    --log-bg: #080706;
+    --log-bar: #11100e;
+    --log-line: #211f1c;
     --shadow-1: none;
     --shadow-pop: 0 10px 34px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--line-2);
     color-scheme: dark;
@@ -202,7 +205,7 @@ h3 { font-size: 12px; line-height: 18px; color: var(--text-2); font-weight: 500;
 /* sidebar */
 .sidebar { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .brand { height: var(--top-h); display: flex; align-items: center; gap: 9px; padding: 0 17px; text-decoration: none; border-bottom: 1px solid var(--line); flex: none; white-space: nowrap; }
-.brand img { flex: none; }
+.brand-mark { flex: none; color: var(--mark); }
 .brand-name { font-weight: 600; letter-spacing: 0.14em; font-size: 13px; }
 .brand-sub { color: var(--text-3); font-size: 12px; }
 .nav { display: flex; flex-direction: column; gap: 1px; padding: 12px 8px; flex: none; }
@@ -540,7 +543,7 @@ td .pipe { font-weight: 500; color: var(--text); }
 .log .bar .done { font: 500 11px var(--mono); color: var(--log-dim); text-transform: uppercase; letter-spacing: 0.06em; }
 .log .bar button { height: 26px; padding: 0 8px; border: 1px solid var(--log-line); background: transparent; color: var(--log-text); border-radius: var(--r-sm); font: 500 12px var(--sans); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .log .bar button:hover { background: rgba(255, 255, 255, 0.06); }
-.log .bar button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.1); border-color: #3a4452; }
+.log .bar button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.1); border-color: #45413b; }
 .log .bar input { height: 26px; width: 160px; background: rgba(255, 255, 255, 0.04); border-color: var(--log-line); color: var(--log-text); font-size: 12px; }
 .log .bar input:focus { border-color: var(--accent); box-shadow: none; }
 .log .bar .filterchip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px 0 8px; border-radius: 12px; background: var(--log-hl); color: var(--accent); font: 500 11.5px var(--mono); }
@@ -566,17 +569,17 @@ td .pipe { font-weight: 500; color: var(--text); }
 #log .key { display: inline-block; min-width: 12ch; color: var(--log-meta); }
 :root[data-logwrap="on"] #log .ln { white-space: pre-wrap; word-break: break-word; padding-left: 0; }
 #log .ln:hover { background: rgba(255, 255, 255, 0.035); }
-#log .no { display: inline-block; width: 48px; padding-right: 14px; text-align: right; color: #4b5563; user-select: none; }
+#log .no { display: inline-block; width: 48px; padding-right: 14px; text-align: right; color: #57524b; user-select: none; }
 #log .ts { color: var(--log-dim); }
 :root[data-logts="off"] #log .ts { display: none; }
 #log .meta { color: var(--log-meta); }
 #log .good { color: var(--log-ok); }
 #log .fail { color: var(--log-bad); }
-#log .stepname { color: #c9a46a; }
-#log mark { background: rgba(234, 165, 62, 0.35); color: inherit; border-radius: 2px; }
+#log .stepname { color: #e0b46a; }
+#log mark { background: rgba(245, 165, 36, 0.35); color: inherit; border-radius: 2px; }
 #log .placeholder { color: var(--log-dim); padding-left: 14px; }
 #log .cursor { display: inline-block; width: 7px; height: 14px; background: var(--log-text); vertical-align: -2px; margin-left: 62px; animation: pulse 1s steps(1) infinite; }
-#log::selection, #log *::selection { background: rgba(234, 165, 62, 0.35); }
+#log::selection, #log *::selection { background: rgba(245, 165, 36, 0.35); }
 
 /* ---------- monitor ---------- */
 
@@ -648,7 +651,7 @@ td .pipe { font-weight: 500; color: var(--text); }
 /* ---------- dialogs ---------- */
 
 dialog { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop); padding: 0; }
-dialog::backdrop { background: rgba(8, 10, 14, 0.42); }
+dialog::backdrop { background: rgba(11, 10, 9, 0.42); }
 #picker { width: min(620px, calc(100vw - 32px)); }
 #picker h2 { padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
 #picker .error { margin: 10px 16px 0; font-size: 12.5px; }
