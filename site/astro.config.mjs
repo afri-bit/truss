@@ -35,7 +35,7 @@ export default defineConfig({
         styleOverrides: { frames: { frameBoxShadowCssValue: 'none' } },
       },
       head: [
-        { tag: 'meta', attrs: { name: 'theme-color', content: '#0c0e12' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#0b0a09' } },
       ],
       sidebar: [
         {
