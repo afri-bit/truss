@@ -4,7 +4,7 @@
   "tier": 1,
   "branch": "bugfix/033-desktop-steady-refresh",
   "status": "in_progress",
-  "step": "",
+  "step": "implemented, verify pass; review next",
   "steps_done": [],
   "requirements": [],
   "specs": [],
@@ -14,5 +14,5 @@
   "next_actions": [],
   "pr": null,
   "created": "2026-12-07T23:25:37Z",
-  "updated": "2026-12-07T23:25:37Z"
+  "updated": "2026-12-07T23:40:08Z"
 }
