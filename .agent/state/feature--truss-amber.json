@@ -1,0 +1,27 @@
+{
+  "work_id": "feature--truss-amber",
+  "title": "TRUSS Amber on warm stone: new palette and logo colour",
+  "tier": 1,
+  "branch": "feature/truss-amber",
+  "status": "in_review",
+  "step": "PR opened; reviews approve",
+  "steps_done": [
+    "implement",
+    "verify",
+    "review"
+  ],
+  "requirements": [
+    "specs/017-docs-site/spec.md (FR-003, amendment 2026-12-07)",
+    "docs/decisions/0028-truss-amber-on-warm-stone.md"
+  ],
+  "specs": [
+    "specs/017-docs-site"
+  ],
+  "owner_agent": "orchestrator",
+  "blockers": [],
+  "open_questions": [],
+  "next_actions": [],
+  "pr": "https://github.com/afri-bit/truss/pull/38",
+  "created": "2026-12-07T16:35:48Z",
+  "updated": "2026-12-07T16:50:53Z"
+}

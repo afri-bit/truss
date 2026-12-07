@@ -11,7 +11,7 @@ const LOG_MS = 700;
 
 // ---------- settings ----------
 
-const DEFAULTS = { theme: "system", density: "comfortable", sidebar: "expanded", refresh: 1500, motion: "full", logWrap: false, logTs: true, logSize: 12 };
+const DEFAULTS = { theme: "system", density: "comfortable", sidebar: "expanded", refresh: 1500, motion: "full", logWrap: false, logTs: true, logSize: 12, flowsView: "cards" };
 const settings = Object.assign({}, DEFAULTS, (() => {
   try { return JSON.parse(localStorage.getItem("truss-settings") || "{}"); } catch { return {}; }
 })());
@@ -125,6 +125,8 @@ const ICONS = {
   dashboard: '<rect x="2.25" y="2.25" width="5" height="6" rx="1"/><rect x="8.75" y="2.25" width="5" height="3.5" rx="1"/><rect x="8.75" y="7.25" width="5" height="6.5" rx="1"/><rect x="2.25" y="9.75" width="5" height="4" rx="1"/>',
   pipelines: '<circle cx="3.75" cy="4" r="1.75"/><circle cx="3.75" cy="12" r="1.75"/><circle cx="12.25" cy="8" r="1.75"/><path d="M5.5 4h1.25a2 2 0 0 1 2 2v0a2 2 0 0 0 2 2h0M5.5 12h1.25a2 2 0 0 0 2-2v0a2 2 0 0 1 2-2"/>',
   runs: '<path d="M2.5 4h11M2.5 8h5.5M2.5 12h5.5"/><path d="M10.5 9.25v4.5l3.75-2.25z"/>',
+  grid: '<rect x="2.25" y="2.25" width="4.5" height="4.5" rx="1"/><rect x="9.25" y="2.25" width="4.5" height="4.5" rx="1"/><rect x="2.25" y="9.25" width="4.5" height="4.5" rx="1"/><rect x="9.25" y="9.25" width="4.5" height="4.5" rx="1"/>',
+  list: '<path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.1M2.5 8h.1M2.5 12h.1"/>',
   monitor: '<path d="M1.5 8.5h2.75l1.75-4.5 3 8.5 1.75-4h3.75"/>',
   settings: '<path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/>',
   search: '<circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3 3"/>',
@@ -146,6 +148,8 @@ const ICONS = {
   clock: '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.5V8l2.25 1.5"/>',
   wrap: '<path d="M2.5 4h11M2.5 8h9a2 2 0 0 1 0 4H8.5"/><path d="M10 10.5 8.5 12l1.5 1.5M2.5 12H5"/>',
   follow: '<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>',
+  expand: '<path d="M4.5 6 8 2.5 11.5 6M4.5 10 8 13.5 11.5 10"/>',
+  collapse: '<path d="M4.5 2.5 8 6l3.5-3.5M4.5 13.5 8 10l3.5 3.5"/>',
   terminal: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="m4.5 6 2 2-2 2M8.5 10.5h3"/>',
   x: '<path d="M4 4l8 8M12 4l-8 8"/>',
   key: '<circle cx="5.25" cy="10.75" r="2.75"/><path d="M7.25 8.75 13.25 2.75M11 5l1.75 1.75"/>',
@@ -379,7 +383,7 @@ function runsTable(runs, opts = {}) {
   const open = (r) => () => go(href.run(r.id));
   return h("table", null,
     h("thead", null, h("tr", null,
-      h("th", null, "Status"), h("th", null, "Run"), withPipeline && h("th", null, "Pipeline"), h("th", null, "Trigger"),
+      h("th", null, "Status"), h("th", null, "Run"), withPipeline && h("th", null, "Flow"), h("th", null, "Trigger"),
       h("th", null, "Steps"), live && h("th", null, h("span", null, "Resources")),
       h("th", null, "Created"), h("th", { class: "num" }, "Duration"), !live && note && h("th", null, "Note"))),
     h("tbody", null, runs.map((r) => h("tr", { class: "link", onclick: open(r), hidden: hide ? hide(r) : false, "data-filter": [r.pipeline, r.id, r.trigger].join(" ").toLowerCase() },
@@ -394,25 +398,30 @@ function runsTable(runs, opts = {}) {
       !live && note && h("td", { class: "note", title: r.reason || "" }, r.reason || (r.scheduled_for ? "scheduled for " + clock(r.scheduled_for) : ""))))));
 }
 
-function pipelineActions(p, compactMode) {
-  const name = encodeURIComponent(p.name);
+// A list row has no room for words (iconOnly): each button is an icon named by its label and tooltip.
+function pipelineActions(p, compactMode, iconOnly) {
+  // Act on the registration, not on the name shown for it: a shown name can move to another flow.
+  const name = encodeURIComponent(p.registered_name || p.name);
   const hasSchedule = (p.schedules || []).length > 0;
+  const btn = (label, ico, attrs) => h("button", iconOnly ? Object.assign({}, attrs, { "aria-label": label, title: attrs.title || label, class: ((attrs.class || "") + " icon-only").trim() }) : attrs,
+    icon(ico, "sm"), !iconOnly && label);
   const pauseBtn = !hasSchedule
-    ? h("button", { disabled: true, title: "This pipeline has no schedule" }, icon("pause", "sm"), "Pause schedule")
+    ? btn("Pause schedule", "pause", { disabled: true, title: "This flow has no schedule" })
     : p.paused
-      ? h("button", { onclick: () => act(`Schedules of ${p.name} resumed`, () => api("POST", `/pipelines/${name}/resume`)) }, icon("play", "sm"), "Resume schedule")
-      : h("button", { onclick: () => act(`Schedules of ${p.name} paused`, () => api("POST", `/pipelines/${name}/pause`)) }, icon("pause", "sm"), "Pause schedule");
+      ? btn("Resume schedule", "play", { onclick: () => act(`Schedules of ${p.name} resumed`, () => api("POST", `/pipelines/${name}/resume`)) })
+      : btn("Pause schedule", "pause", { onclick: () => act(`Schedules of ${p.name} paused`, () => api("POST", `/pipelines/${name}/pause`)) });
+  const small = compactMode || iconOnly;
   return h("div", { class: "actions" },
-    h("button", { class: "primary", disabled: !p.valid, onclick: () => act(`Run of ${p.name} requested`, async () => {
+    btn("Run now", "play", { class: "primary", disabled: !p.valid, onclick: () => act(`Run of ${p.name} requested`, async () => {
       const run = await (await api("POST", `/pipelines/${name}/runs`)).json();
       go(href.run(run.id));
-    }) }, icon("play", "sm"), "Run now"),
+    }) }),
     pauseBtn,
     compactMode && h("span", { class: "spacer" }),
-    h("button", { class: "danger" + (compactMode ? " icon-only" : ""), "aria-label": "Unregister", title: `Unregister ${p.name}`, onclick: () => {
+    h("button", { class: "danger" + (small ? " icon-only" : ""), "aria-label": "Unregister", title: `Unregister ${p.name}`, onclick: () => {
       if (!confirm(`Unregister ${p.name}? The file and its run history stay.`)) return;
       act(`${p.name} unregistered`, async () => { await api("DELETE", `/pipelines/${name}`); go("#/pipelines"); });
-    } }, icon("trash", "sm"), !compactMode && "Unregister"));
+    } }, icon("trash", "sm"), !small && "Unregister"));
 }
 
 function scheduleText(p) {
@@ -522,7 +531,8 @@ function lineChart(series, opts = {}) {
   const max = opts.max || Math.max(1, ...series.flatMap((x) => x.values)) * 1.15;
   const n = Math.max(...series.map((x) => x.values.length));
   const X = (i) => L + (i / Math.max(1, n - 1)) * (W - L - R);
-  const Y = (v) => T + (1 - v / max) * (H - T - B);
+  // A value outside 0..max stays on the plot edge instead of drawing over the page.
+  const Y = (v) => T + (1 - Math.min(max, Math.max(0, v)) / max) * (H - T - B);
   const svg = s("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": opts.label || "chart" });
   for (let k = 0; k <= 4; k++) {
     const v = (max / 4) * k, y = Y(v);
@@ -545,7 +555,7 @@ function lineChart(series, opts = {}) {
 
 const views = {};
 const draft = { path: "", name: "" };
-const ui = { runFilter: "all", runQuery: "", pipeQuery: "", pipeView: "grid" };
+const ui = { runFilter: "all", runQuery: "", pipeQuery: "" };
 
 views.dashboard = {
   nav: "dashboard",
@@ -571,9 +581,9 @@ views.dashboard = {
       h("div", { class: "head" }, h("div", { class: "title" }, h("h1", null, "Dashboard"),
         h("p", { class: "sub" }, `Up to ${status.max_parallel_runs} runs at once · daemon ${status.version} · up ${compact(up)}`)),
       h("span", { class: "spacer" }),
-      h("a", { class: "btn", href: "#/pipelines" }, icon("plus", "sm"), "Register pipeline")),
+      h("a", { class: "btn", href: "#/pipelines" }, icon("plus", "sm"), "Register flow")),
       h("div", { class: "tiles" },
-        tile("", pipelines.length, "Pipelines registered", `${scheduled} on a schedule`),
+        tile("", pipelines.length, "Flows registered", `${scheduled} on a schedule`),
         tile("run", status.running_runs, "Running now", `${status.running_runs} of ${status.max_parallel_runs} slots`),
         tile("wait", status.queued_runs, "Queued", status.queued_runs ? "waiting for a slot" : "queue empty"),
         tile("ok", count("succeeded"), "Succeeded today", avg),
@@ -595,7 +605,7 @@ views.dashboard = {
                 h("td", null, h("a", { class: "pipe", href: href.pipeline(p.name), onclick: (e) => e.stopPropagation() }, p.name)),
                 h("td", null, h("code", null, p.schedules[0].cron)),
                 h("td", { class: "mono" }, clock(nextOf(p)).slice(-8)), h("td", { class: "num" }, new Date(nextOf(p)) <= new Date() ? "now" : "in " + compact(new Date(nextOf(p)) - new Date()))))))
-              : h("div", { class: "empty" }, h("div", { class: "empty-title" }, "No schedules."), "Add ", h("code", null, "on.schedule"), " to a pipeline file.")))),
+              : h("div", { class: "empty" }, h("div", { class: "empty-title" }, "No schedules."), "Add ", h("code", null, "on.schedule"), " to a flow file.")))),
     ];
   },
 };
@@ -636,36 +646,41 @@ function activity(runs) {
 
 views.pipelines = {
   nav: "pipelines",
-  crumbs: () => [["Pipelines"]],
+  crumbs: () => [["Flows"]],
   load: () => getJSON("/pipelines"),
   render(pipelines) {
     // The draft survives the periodic refresh, so a half-typed form is never lost.
-    const path = h("input", { id: "register-path", class: "grow mono", name: "path", placeholder: "/absolute/path/to/truss.yaml", required: true, autocomplete: "off", "aria-label": "Path of the pipeline file", value: draft.path,
+    const path = h("input", { id: "register-path", class: "grow mono", name: "path", placeholder: "/absolute/path/to/truss.yaml", required: true, autocomplete: "off", "aria-label": "Path of the flow file", value: draft.path,
       oninput: (e) => { draft.path = e.target.value; } });
     const name = h("input", { id: "register-name", name: "name", placeholder: "name (optional)", autocomplete: "off", "aria-label": "Registration name", value: draft.name,
       oninput: (e) => { draft.name = e.target.value; } });
     const form = h("form", { class: "register", onsubmit: (e) => {
       e.preventDefault();
-      act("Pipeline registered", async () => {
+      act("Flow registered", async () => {
         await api("POST", "/pipelines", { path: path.value.trim(), name: name.value.trim() });
         draft.path = draft.name = path.value = name.value = "";
       });
     } }, path, h("button", { type: "button", id: "browse", onclick: () => openPicker(path) }, icon("folder", "sm"), "Browse…"), name, h("button", { class: "primary", type: "submit" }, "Register"));
-    const q = ui.pipeQuery.toLowerCase();
-    const shown = pipelines.filter((p) => !q || p.name.toLowerCase().includes(q) || p.path.toLowerCase().includes(q));
+    const q = ui.pipeQuery.trim().toLowerCase(); // the same reading as filterInPlace, so a repaint keeps what typing showed
+    const shown = pipelines.filter((p) => !q || flowText(p).includes(q));
     const states = ["ready", "running", "paused", "invalid"].map((st) => [st, pipelines.filter((p) => pipelineState(p) === st).length]).filter(([, n]) => n);
+    const list = settings.flowsView === "list"; // anything else, or nothing stored, is cards
+    const viewBtn = (id, value, label, ico) => h("button", { type: "button", id, "aria-pressed": String(list === (value === "list")), onclick: () => setSetting("flowsView", value) }, icon(ico, "sm"), label);
     return [
-      h("div", { class: "head" }, h("div", { class: "title" }, h("h1", null, "Pipelines"),
-        h("p", { class: "sub" }, "Pipeline files this daemon knows. The file stays where it is and is read again before every run."))),
-      panel("Register a pipeline", { hint: "absolute path to a truss.yaml" }, form),
+      h("div", { class: "head" }, h("div", { class: "title" }, h("h1", null, "Flows"),
+        h("p", { class: "sub" }, "Flow files this daemon knows. The file stays where it is and is read again before every run."))),
+      panel("Register a flow", { hint: "absolute path to a truss.yaml" }, form),
       h("div", { class: "toolbar" },
-        h("input", { type: "search", id: "pipe-filter", class: "filter", placeholder: "Filter by name or path", "aria-label": "Filter pipelines", value: ui.pipeQuery, oninput: (e) => { ui.pipeQuery = e.target.value; filterInPlace(".cards > .card", ui.pipeQuery, "pipe-count", pipelines.length); } }),
+        h("input", { type: "search", id: "pipe-filter", class: "filter", placeholder: "Filter by name or path", "aria-label": "Filter flows", value: ui.pipeQuery, oninput: (e) => { ui.pipeQuery = e.target.value; filterInPlace(".cards > .card, #flows-table tbody tr", ui.pipeQuery, "pipe-count", pipelines.length); } }),
         h("span", { class: "muted", id: "pipe-count", style: "font-size:12px" }, `${shown.length} of ${pipelines.length}`),
         h("span", { class: "spacer" }),
-        states.map(([st, n]) => h("span", { class: "muted", style: "font-size:12px;display:inline-flex;gap:6px;align-items:center" }, badge(st), n))),
-      pipelines.length
-        ? h("div", { class: "cards" }, pipelines.map((p) => { const c = pipelineCard(p); c.hidden = !shown.includes(p); return c; }))
-        : h("div", { class: "panel empty" }, h("div", { class: "empty-title" }, "No pipelines registered yet."), "Use the form above or ", h("code", null, "truss register <path>")),
+        states.map(([st, n]) => h("span", { class: "muted", style: "font-size:12px;display:inline-flex;gap:6px;align-items:center" }, badge(st), n)),
+        pipelines.length > 0 && h("div", { class: "seg", role: "group", "aria-label": "Flows view" }, viewBtn("flows-view-cards", "cards", "Cards", "grid"), viewBtn("flows-view-list", "list", "List", "list"))),
+      !pipelines.length
+        ? h("div", { class: "panel empty" }, h("div", { class: "empty-title" }, "No flows registered yet."), "Use the form above or ", h("code", null, "truss register <path>"))
+        : list
+          ? flowsTable(pipelines, shown)
+          : h("div", { class: "cards" }, pipelines.map((p) => { const c = pipelineCard(p); c.hidden = !shown.includes(p); return c; })),
     ];
   },
 };
@@ -680,29 +695,59 @@ function filterInPlace(selector, query, countId, total) {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-function pipelineCard(p) {
+// flowText is what the Flows filter reads: the name and the path, in both views.
+const flowText = (p) => (p.name + " " + p.path).toLowerCase();
+
+// The cells a flow shows as a card and as a list row.
+// brief is the list row: the time left, with the clock time as its tooltip.
+const nextRunCell = (p, brief) => p.paused ? h("span", { class: "muted" }, "paused") : nextOf(p) ? (brief ? h("span", { title: clock(nextOf(p)) }, until(nextOf(p))) : [clock(nextOf(p)), h("span", { class: "muted" }, " · " + until(nextOf(p)))]) : h("span", { class: "muted" }, "–");
+const lastRunCell = (p) => p.last_run ? h("a", { href: href.run(p.last_run.id), style: "display:inline-flex;gap:8px;align-items:center;text-decoration:none" }, badge(p.last_run.status), h("span", { class: "mono muted" }, ago(p.last_run.created_at))) : h("span", { class: "muted" }, "never");
+const durationCell = (p) => p.last_run && p.last_run.started_at ? took(p.last_run) : h("span", { class: "muted" }, "–");
+
+// flowShape draws the step graph as small bars colored by the last run, and counts steps and stages.
+function flowShape(p, brief) {
   const last = p.last_run;
   const statusOf = (id) => { const x = last && last.steps.find((y) => y.id === id); return x ? stepState(x) : "pending"; };
   const cols = p.valid ? layoutSteps(p.steps || []) : [];
-  return h("article", { class: "card", "data-filter": (p.name + " " + p.path).toLowerCase() },
+  const full = `${plural((p.steps || []).length, "step")} · ${plural(cols.length, "stage")} · ${p.concurrency || 1}× concurrency`;
+  return h("div", { class: "shape", title: brief && p.valid ? full : null },
+    h("span", { class: "dag", "aria-hidden": "true" }, cols.map((col) => h("span", null, col.slice(0, 4).map((st) => h("b", { class: "s-" + statusOf(st.id) }))))),
+    p.valid ? h("span", null, brief ? plural((p.steps || []).length, "step") : full) : h("span", null, "not runnable"));
+}
+
+function pipelineCard(p) {
+  return h("article", { class: "card", "data-filter": flowText(p) },
     h("header", null, h("span", { class: "glyph" }, icon("pipelines", "sm")), h("a", { href: href.pipeline(p.name) }, p.name), badge(pipelineState(p))),
     h("div", { class: "path mono", title: p.path }, h("bdi", null, p.path)),
     p.valid
       ? h("dl", { class: "facts" },
         h("dt", null, "Schedule"), h("dd", null, scheduleText(p)),
-        h("dt", null, "Next run"), h("dd", { class: "mono" }, p.paused ? h("span", { class: "muted" }, "paused") : nextOf(p) ? [clock(nextOf(p)), h("span", { class: "muted" }, " · " + until(nextOf(p)))] : h("span", { class: "muted" }, "–")),
-        h("dt", null, "Last run"), h("dd", null, last ? h("a", { href: href.run(last.id), style: "display:inline-flex;gap:8px;align-items:center;text-decoration:none" }, badge(last.status), h("span", { class: "mono muted" }, ago(last.created_at))) : h("span", { class: "muted" }, "never")),
-        h("dt", null, "Duration"), h("dd", { class: "mono" }, last && last.started_at ? took(last) : h("span", { class: "muted" }, "–")))
+        h("dt", null, "Next run"), h("dd", { class: "mono" }, nextRunCell(p)),
+        h("dt", null, "Last run"), h("dd", null, lastRunCell(p)),
+        h("dt", null, "Duration"), h("dd", { class: "mono" }, durationCell(p)))
       : h("div", { class: "card-error" }, p.error),
-    h("div", { class: "shape" },
-      h("span", { class: "dag", "aria-hidden": "true" }, cols.map((col) => h("span", null, col.slice(0, 4).map((st) => h("b", { class: "s-" + statusOf(st.id) }))))),
-      p.valid ? h("span", null, `${plural((p.steps || []).length, "step")} · ${plural(cols.length, "stage")} · ${p.concurrency || 1}× concurrency`) : h("span", null, "not runnable")),
+    flowShape(p),
     pipelineActions(p, true));
+}
+
+// flowsTable is the list view: one row per flow, the same flows and filter as the cards.
+function flowsTable(pipelines, shown) {
+  const open = (p) => (e) => { if (!e.target.closest("a, button, td.acts")) go(href.pipeline(p.name)); };
+  return h("div", { class: "panel", id: "flows-table" }, h("div", { class: "table-wrap flat" }, h("table", null,
+    h("thead", null, h("tr", null, ["State", "Flow", "Schedule", "Next run", "Last run", "Duration", "Shape", "Actions"].map((t) => h("th", { class: t === "Actions" ? "acts" : null }, t)))),
+    h("tbody", null, pipelines.map((p) => h("tr", { class: "link", onclick: open(p), hidden: !shown.includes(p), "data-filter": flowText(p) },
+      h("td", null, badge(pipelineState(p))),
+      h("td", { class: "flow" }, h("a", { class: "pipe", href: href.pipeline(p.name) }, p.name), h("div", { class: "path mono", title: p.path }, h("bdi", null, p.path))),
+      p.valid
+        ? [h("td", null, (p.schedules || []).length ? scheduleText(p) : h("span", { class: "muted" }, "on demand")), h("td", { class: "mono" }, nextRunCell(p, true)), h("td", null, lastRunCell(p)), h("td", { class: "mono" }, durationCell(p))]
+        : h("td", { class: "error", colspan: "4", title: p.error }, p.error),
+      h("td", null, flowShape(p, true)),
+      h("td", { class: "acts" }, pipelineActions(p, false, true))))))));
 }
 
 views.pipeline = {
   nav: "pipelines",
-  crumbs: (name) => [["Pipelines", "#/pipelines"], [name]],
+  crumbs: (name) => [["Flows", "#/pipelines"], [name]],
   async load(name) {
     const enc = encodeURIComponent(name);
     const [pipeline, runs] = await Promise.all([getJSON("/pipelines/" + enc), getJSON(`/runs?pipeline=${enc}&limit=50`)]);
@@ -735,6 +780,7 @@ views.pipeline = {
         panel("Configuration", null, h("div", { class: "panel-body", style: "padding-top:4px;padding-bottom:4px" }, h("dl", { class: "facts" },
           h("dt", null, "File"), h("dd", { class: "mono", title: p.path }, p.path),
           p.definition_name && [h("dt", null, "Defined as"), h("dd", { class: "mono" }, p.definition_name)],
+          p.registered_name && [h("dt", null, "Registered as"), h("dd", { class: "mono", title: "The name it was registered under keeps its history and data; either name works in commands" }, p.registered_name)],
           p.valid && scheduleFacts(p),
           p.valid && [h("dt", null, "Concurrency"), h("dd", null, `${p.concurrency} step${p.concurrency === 1 ? "" : "s"} at once`)],
           p.valid && [h("dt", null, "Overlap"), h("dd", null, { queue: "a second run waits for the first", skip: "a second run is skipped", parallel: "runs may overlap" }[p.overlap] || p.overlap)],
@@ -760,46 +806,155 @@ views.runs = {
       h("div", { class: "toolbar" },
         groups.filter((g) => g === "all" || n(g) > 0).map((g) => h("button", { class: "chip", "aria-pressed": String(ui.runFilter === g), onclick: () => { ui.runFilter = g; route(true); } }, g, h("span", { class: "n" }, n(g)))),
         h("span", { class: "spacer" }),
-        h("input", { type: "search", id: "runs-filter", class: "filter", placeholder: "Filter by pipeline, id or trigger", "aria-label": "Filter runs", value: ui.runQuery, oninput: (e) => { ui.runQuery = e.target.value; filterInPlace("#runs-table tbody tr", ui.runQuery); } })),
+        h("input", { type: "search", id: "runs-filter", class: "filter", placeholder: "Filter by flow, id or trigger", "aria-label": "Filter runs", value: ui.runQuery, oninput: (e) => { ui.runQuery = e.target.value; filterInPlace("#runs-table tbody tr", ui.runQuery); } })),
       h("div", { class: "panel", id: "runs-table" }, h("div", { class: "table-wrap tall" }, runsTable(byStatus, { empty: runs.length ? "No run has this status." : null, hide: (r) => !shown.includes(r) }))),
     ];
   },
 };
 
 // The run view keeps its log between refreshes so the text is not re-fetched.
-const logState = { id: "", offset: 0, text: "", step: "", follow: true, timer: 0, done: false, query: "", decoder: null };
+// open holds the cards the reader opened or closed by hand, by card key.
+const logState = { id: "", offset: 0, text: "", step: "", follow: true, timer: 0, done: false, query: "", decoder: null, open: {}, ids: [], status: {}, focusSec: "" };
+
+// parseLog groups the run log into cards: the setup, one per step (however the
+// steps' lines interleave), and the summary. It reads only the line grammar of
+// specs 002 to 004, so a log written before the section headings groups the
+// same way. The headings themselves are skipped: the cards take their place.
+// ids are the run's step ids: a step id may hold a space, so a "step <id> ..."
+// line is matched against them, longest first, before it is read as one word.
+// status maps a step id to the state the API gives it, which wins where the
+// log cannot tell (a step that failed on its own while the run was cancelled).
+function parseLog(text, done, ids = [], status = {}) {
+  const known = [...ids].sort((a, b) => b.length - a.length);
+  const stepLine = (rest) => {
+    if (!rest.startsWith("step ")) return null;
+    const tail = rest.slice(5);
+    for (const id of known) if (tail.startsWith(id + " ")) return [id, tail.slice(id.length + 1)];
+    const i = tail.indexOf(" ");
+    return i < 0 ? null : [tail.slice(0, i), tail.slice(i + 1)];
+  };
+  const setup = { key: "setup", kind: "setup", title: "Setup", state: "succeeded", rows: [], facts: {} };
+  const summary = { key: "summary", kind: "summary", title: "Summary", state: "", rows: [], note: "" };
+  const steps = new Map();
+  const step = (id) => {
+    if (!steps.has(id)) steps.set(id, { key: "step:" + id, kind: "step", title: id, state: "pending", rows: [], dur: "", note: "", attempts: 0, stopped: false, continued: false });
+    return steps.get(id);
+  };
+  const order = [];
+  const placed = new Set();
+  const place = (c) => { if (!placed.has(c)) { placed.add(c); order.push(c); } return c; };
+  const lines = text.split("\n");
+  // While the log is arriving the last piece may be half a line; wait for its end.
+  if (!done) lines.pop();
+  for (const raw of lines) {
+    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    if (!line) continue;
+    // The s flag: a "." must also match a carriage return inside a line, which progress bars write.
+    const ts = line.slice(11, 20), rest = line.slice(20);
+    if (/^==== .* ====$/.test(rest)) continue;
+    let m;
+    const sl = stepLine(rest);
+    if ((m = /^setup (\S+)(?: (.*))?$/s.exec(rest))) {
+      place(setup).rows.push({ ts, raw: rest, label: m[1], text: m[2] || "" });
+      setup.facts[m[1]] = m[2] || "";
+    } else if (sl && (sl[1] === "|" || sl[1].startsWith("| "))) {
+      place(step(sl[0])).rows.push({ ts, raw: rest, text: sl[1].slice(2) });
+    } else if (sl) {
+      const c = place(step(sl[0])), what = sl[1];
+      let cls = "meta";
+      if (what === "started") { c.state = "running"; c.attempts++; c.dur = ""; }
+      else if ((m = /^finished duration (\S+) exit (-?\d+)$/.exec(what))) { c.state = m[2] === "0" ? "succeeded" : "failed"; c.dur = m[1]; cls = m[2] === "0" ? "good" : "fail"; }
+      else if ((m = /^finished duration (\S+) error /.exec(what))) { c.state = "failed"; c.dur = m[1]; cls = "fail"; }
+      else if (what.startsWith("skipped because ")) { c.state = "skipped"; c.note = what.slice(16); }
+      else if (what.startsWith("stopped because ")) { c.stopped = true; c.note = what; cls = "fail"; }
+      else if (what.startsWith("failed but the run continues")) { c.continued = true; }
+      c.rows.push({ ts, raw: rest, text: what, cls });
+    } else {
+      const c = place(summary);
+      let cls = "meta";
+      if ((m = /^summary (succeeded|failed|cancelled) steps (\d+) duration (\S+)$/.exec(rest))) {
+        c.state = m[1];
+        c.note = `${m[1]} · ${m[2]} step${m[2] === "1" ? "" : "s"} · ${m[3]}`;
+        cls = m[1] === "succeeded" ? "good" : "fail";
+      } else if (/^error /.test(rest)) cls = "fail";
+      c.rows.push({ ts, raw: rest, text: rest, cls });
+    }
+  }
+  for (const c of steps.values()) {
+    if (c.continued && c.state === "failed") c.state = "tolerated";
+    // A step the interrupt cut off logs a failure of its own; the run's end says why.
+    if (c.stopped || (summary.state === "cancelled" && c.state === "failed" && status[c.title] !== "failed")) c.state = "cancelled";
+    if (c.state === "running" && done) c.state = "cancelled";
+    if (c.attempts > 1 && !c.note) c.note = `attempt ${c.attempts}`;
+  }
+  for (const c of order) c.rows.forEach((r, i) => { r.no = i + 1; });
+  // Lines the parser does not know land in the summary card; it always comes last.
+  if (placed.has(summary)) { order.splice(order.indexOf(summary), 1); order.push(summary); }
+  const f = setup.facts;
+  setup.note = [f.os, f.arch, f.shell].filter(Boolean).join(" · ");
+  return order;
+}
+
+// A card is open unless it is a step that went well or the setup. Searching or
+// picking a step opens what it shows. What the reader opened or closed by hand
+// is kept, so a repaint does not undo it.
+function cardOpen(c, q) {
+  if (q || logState.step) return true;
+  const mine = logState.open[c.key];
+  if (mine !== undefined) return mine;
+  if (c.kind === "setup") return false;
+  return !(c.kind === "step" && (c.state === "succeeded" || c.state === "skipped"));
+}
+
+function logRow(row, no, q) {
+  return h("span", { class: "ln" },
+    h("span", { class: "no", "aria-hidden": "true" }, no),
+    h("span", { class: "ts" }, row.ts),
+    row.label != null
+      ? [h("span", { class: "key" }, row.label), highlight(row.text, q)]
+      : row.cls ? h("span", { class: row.cls }, highlight(row.text, q)) : highlight(row.text, q));
+}
+
+function logCard(c, rows, q) {
+  return h("details", { class: "sec st-" + (c.state || "pending"), "data-sec": c.key, open: cardOpen(c, q) },
+    h("summary", { onclick: (e) => { if (!q && !logState.step) logState.open[c.key] = !e.currentTarget.parentElement.open; } },
+      statusGlyph(c.state || "pending", 14),
+      h("span", { class: "sec-name" }, c.title),
+      c.note && h("span", { class: "sec-note", title: c.note }, c.note),
+      c.kind === "step" && h("span", { class: "sec-dur" }, c.dur || (c.state === "running" ? "running" : ""))),
+    h("div", { class: "sec-body" }, rows.map((r) => logRow(r, r.no, q))));
+}
+
+function setAllOpen(open) {
+  for (const c of parseLog(logState.text, logState.done, logState.ids, logState.status)) logState.open[c.key] = open;
+  paintLog();
+}
 
 function paintLog() {
   const pre = document.getElementById("log");
   if (!pre) return;
-  const marker = logState.step ? ` step ${logState.step} ` : "";
   const q = logState.query.toLowerCase();
   const frag = document.createDocumentFragment();
-  let count = 0, no = 0;
-  for (const line of logState.text.split("\n")) {
-    if (line) no++;
-    if (!line || (marker && !(line.slice(19) + " ").startsWith(marker))) continue;
-    if (q && !line.toLowerCase().includes(q)) continue;
-    const rest = line.slice(20);
-    let cls = "";
-    if (/^(setup|summary succeeded)/.test(rest)) cls = "meta";
-    if (/^summary succeeded|finished duration \S+ exit 0$/.test(rest)) cls = "good";
-    if (/^(error|summary (failed|cancelled))|finished duration \S+ (exit [1-9-]|error)| stopped because /.test(rest)) cls = "fail";
-    else if (!cls && !rest.includes(" | ")) cls = "meta";
-    const body = [];
-    const bar = rest.indexOf(" | ");
-    if (!cls && bar > 0) body.push(h("span", { class: "stepname" }, rest.slice(0, bar)), " │ ", highlight(rest.slice(bar + 3), q));
-    else body.push(cls ? h("span", { class: cls }, highlight(rest, q)) : highlight(rest, q));
-    frag.append(h("span", { class: "ln" }, h("span", { class: "no", "aria-hidden": "true" }, no), h("span", { class: "ts" }, line.slice(11, 20)), body));
-    count++;
+  let count = 0;
+  for (const c of parseLog(logState.text, logState.done, logState.ids, logState.status)) {
+    if (logState.step && c.key !== "step:" + logState.step) continue;
+    const rows = q ? c.rows.filter((r) => r.raw.toLowerCase().includes(q)) : c.rows;
+    if (q && !rows.length) continue;
+    frag.append(logCard(c, rows, q));
+    count += rows.length;
   }
-  if (!count) {
+  if (!frag.childNodes.length) {
     const what = logState.step ? `step ${logState.step}` : "this run";
     frag.append(h("span", { class: "placeholder" }, logState.query ? `No line matches “${logState.query}”.` : logState.done ? `No log lines for ${what}.` : `Waiting for log lines from ${what}…`));
   } else if (!logState.done) {
     frag.append(h("span", { class: "cursor", style: `animation-delay:${phase(1000)}` }));
   }
+  // Repainting replaces every card; keep keyboard focus on the header it was on.
+  const focused = document.activeElement;
+  const was = (focused && focused.tagName === "SUMMARY" && pre.contains(focused) ? focused.parentElement.dataset.sec : null) || logState.focusSec;
+  logState.focusSec = "";
   pre.replaceChildren(frag);
+  if (was) [...pre.querySelectorAll("details")].find((d) => d.dataset.sec === was)?.querySelector("summary")?.focus({ preventScroll: true });
   const lines = document.getElementById("log-count");
   if (lines) lines.textContent = `${count} line${count === 1 ? "" : "s"}`;
   if (logState.follow) pre.scrollTop = pre.scrollHeight;
@@ -839,23 +994,25 @@ views.run = {
   crumbs: (id, data) => [["Runs", "#/runs"], data ? [data.run.pipeline, href.pipeline(data.run.pipeline)] : null, [shortId(id)]].filter(Boolean),
   async load(id) {
     const run = await getJSON("/runs/" + encodeURIComponent(id));
-    const pipeline = await getJSON("/pipelines/" + encodeURIComponent(run.pipeline)).catch(() => null);
+    const pipeline = await getJSON("/pipelines/" + encodeURIComponent(run.registered_pipeline || run.pipeline)).catch(() => null);
     return { run, pipeline };
   },
   render({ run, pipeline }) {
     if (logState.id !== run.id) {
       clearTimeout(logState.timer);
-      Object.assign(logState, { id: run.id, offset: 0, text: "", step: "", follow: true, done: false, query: "", decoder: new TextDecoder("utf-8") });
+      Object.assign(logState, { id: run.id, offset: 0, text: "", step: "", follow: true, done: false, query: "", open: {}, decoder: new TextDecoder("utf-8") });
       pumpLog(run.id);
     }
     const select = (id) => { logState.step = logState.step === id ? "" : id; route(true); };
-    const pre = h("pre", { id: "log", tabindex: "0", "aria-label": "Run log", onscroll: (e) => {
+    const pre = h("div", { id: "log", tabindex: "0", "aria-label": "Run log", onscroll: (e) => {
       const el = e.currentTarget;
       const follow = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
       if (follow !== logState.follow) { logState.follow = follow; document.getElementById("follow")?.setAttribute("aria-pressed", String(follow)); }
     } });
     queueMicrotask(paintLog);
     const steps = run.steps || [];
+    logState.ids = steps.map((st) => st.id);
+    logState.status = Object.fromEntries(steps.map((st) => [st.id, stepState(st)]));
     const doneN = steps.filter((st) => !["pending", "running", "queued"].includes(st.status)).length;
     const current = steps.filter((st) => st.status === "running").map((st) => st.id);
     const usage = res.run(run.id);
@@ -873,16 +1030,16 @@ views.run = {
         h("div", { class: "actions" },
           active && h("button", { class: "danger", title: run.trigger === "local" ? "Asks the local run to stop; it ends within a second" : null, onclick: () => act("Cancel requested", () => api("POST", `/runs/${run.id}/cancel`)) }, icon("stop", "sm"), "Cancel run"),
           !active && run.trigger !== "local" && h("button", { class: "primary", onclick: () => act("Run requested", async () => {
-            const next = await (await api("POST", `/pipelines/${encodeURIComponent(run.pipeline)}/runs`)).json();
+            const next = await (await api("POST", `/pipelines/${encodeURIComponent(run.registered_pipeline || run.pipeline)}/runs`)).json();
             go(href.run(next.id));
-          }) }, icon("rotate", "sm"), "Run again"))),
+          }) }, icon("rotate", "sm"), "Re-run"))),
       h("div", { class: "strip", style: "--n:6" },
         h("div", null, h("div", { class: "k" }, "Progress"), h("div", { class: "v" }, `${doneN} / ${steps.length} steps`)),
         h("div", null, h("div", { class: "k" }, active ? "Running now" : "Ended"), h("div", { class: "v", title: current.join(", ") }, active ? (current.join(", ") || "waiting") : clock(run.finished_at))),
         h("div", null, h("div", { class: "k" }, "Started"), h("div", { class: "v" }, clock(run.started_at))),
         h("div", null, h("div", { class: "k" }, active ? "Elapsed" : "Duration"), h("div", { class: "v" }, took(run))),
         h("div", null, h("div", { class: "k" }, "Processes"), h("div", { class: "v", title: run.trigger === "local" ? "the run executes in a shell outside the daemon" : res.ok() ? "processes of this run's running steps" : res.why() }, !active ? "0 live" : run.trigger === "local" ? "local shell" : res.ok() ? `${usage.procs} live` : "not reported")),
-        h("div", null, h("div", { class: "k" }, "Supervisor PID"), h("div", { class: "v", title: run.trigger === "local" ? "the run executes in a shell outside the daemon" : "the daemon process that runs this pipeline" }, run.trigger === "local" ? "local shell" : shell.status ? shell.status.pid : "–"))),
+        h("div", null, h("div", { class: "k" }, "Supervisor PID"), h("div", { class: "v", title: run.trigger === "local" ? "the run executes in a shell outside the daemon" : "the daemon process that runs this flow" }, run.trigger === "local" ? "local shell" : shell.status ? shell.status.pid : "–"))),
       run.reason && h("div", { class: "callout" + (run.status === "failed" ? " bad" : ""), role: run.status === "failed" ? "alert" : null }, icon(run.status === "failed" ? "alert" : "info"), h("div", null, run.reason)),
       steps.length > 0 && panel("Workflow", { hint: "click a step to filter the log", tools: legend() },
         graph(steps, stepState, logState.step, select, (st) => (st.started_at ? tookCompact(st) : ""))),
@@ -911,6 +1068,8 @@ views.run = {
             h("span", { id: "log-count", class: "mono" }),
             h("span", { class: "spacer" }),
             h("input", { type: "search", id: "log-find", placeholder: "Find in log", "aria-label": "Find in log", value: logState.query, oninput: (e) => { logState.query = e.target.value; paintLog(); } }),
+            h("button", { type: "button", id: "log-expand", title: "Open every card", "aria-label": "Open every card", onclick: () => setAllOpen(true) }, icon("expand", "sm")),
+            h("button", { type: "button", id: "log-collapse", title: "Close every card", "aria-label": "Close every card", onclick: () => setAllOpen(false) }, icon("collapse", "sm")),
             h("button", { type: "button", "aria-pressed": String(settings.logWrap), title: "Wrap long lines", onclick: () => setSetting("logWrap", !settings.logWrap) }, icon("wrap", "sm")),
             h("button", { type: "button", id: "follow", "aria-pressed": String(logState.follow), title: "Follow the end of the log", onclick: () => { logState.follow = true; paintLog(); route(true); } }, icon("follow", "sm")),
             active ? h("span", { class: "live" }, "live") : h("span", { class: "done" }, "complete")),
@@ -918,9 +1077,9 @@ views.run = {
       h("div", { class: "grid-2" },
         panel("Resources", { sim: true, hint: active ? "this run's processes, since this page opened" : "this run has ended" },
           h("div", { class: "panel-body" }, runResources(run))),
-        panel("Configuration", { hint: pipeline ? pipeline.path : "pipeline not registered" },
+        panel("Configuration", { hint: pipeline ? pipeline.path : "flow not registered" },
           h("div", { class: "panel-body", style: "padding-top:4px;padding-bottom:4px" }, h("dl", { class: "facts" },
-            h("dt", null, "Pipeline"), h("dd", null, h("a", { href: href.pipeline(run.pipeline) }, run.pipeline)),
+            h("dt", null, "Flow"), h("dd", null, h("a", { href: href.pipeline(run.pipeline) }, run.pipeline)),
             h("dt", null, "Run id"), h("dd", { class: "mono" }, run.id),
             h("dt", null, "Trigger"), h("dd", null, triggerLabel(run.trigger), run.scheduled_for ? ` · for ${clock(run.scheduled_for)}` : ""),
             pipeline && [h("dt", null, "File"), h("dd", { class: "mono", title: pipeline.path }, pipeline.path)],
@@ -941,12 +1100,14 @@ function runResources(run) {
   const u = res.run(run.id), ser = res.runs.get(run.id) || { cpu: [], mem: [] };
   const live = (run.steps || []).filter((st) => st.status === "running");
   const memMax = Math.max(64, ...ser.mem) * 1.2;
+  // Both lines share one axis, so memory is scaled into the axis range that CPU sets.
+  const cpuMax = Math.max(10, ...ser.cpu) * 1.2;
   return h("div", { style: "display:grid;gap:14px" },
     h("div", { class: "metric-head" }, h("span", { class: "big" }, u.cpu.toFixed(1)), h("span", { class: "unit" }, "% CPU"),
       h("span", { class: "big", style: "margin-left:18px" }, u.mem.toFixed(0)), h("span", { class: "unit" }, "MiB RSS"),
-      h("span", { class: "legend" }, h("span", null, h("i"), "cpu %"), h("span", null, h("i", { class: "s2" }), "mem, % of chart"))),
+      h("span", { class: "legend" }, h("span", null, h("i"), "cpu %"), h("span", { title: "Memory is scaled to fit the chart, so only its shape is comparable to CPU" }, h("i", { class: "s2" }), "mem, scaled"))),
     ser.cpu.length > 1
-      ? lineChart([{ values: ser.cpu, area: true }, { values: ser.mem.map((m) => (m / memMax) * 100), cls: "s2" }], { height: 130, max: Math.max(10, ...ser.cpu) * 1.2, fmt: (v) => v.toFixed(0) + "%", ticks: ticksFor((ser.cpu.length - 1) * (res.m.interval_seconds || 2)), label: "Run CPU and memory" })
+      ? lineChart([{ values: ser.cpu, area: true }, { values: ser.mem.map((m) => (m / memMax) * cpuMax), cls: "s2" }], { height: 130, max: cpuMax, fmt: (v) => v.toFixed(0) + "%", ticks: ticksFor((ser.cpu.length - 1) * (res.m.interval_seconds || 2)), label: "Run CPU and memory" })
       : h("div", { class: "empty", style: "padding:18px" }, "Collecting samples…"),
     h("table", null,
       h("thead", null, h("tr", null, h("th", null, "PID"), h("th", null, "Step"), h("th", { class: "num" }, "Procs"), h("th", { class: "num" }, "CPU"), h("th", { class: "num" }, "RSS"), h("th", { class: "num" }, "Thr"))),
@@ -969,9 +1130,9 @@ function healthChecks() {
   checks.push({ name: "Run slots", detail: st ? `${st.running_runs} running, ${st.queued_runs} queued` : "–", val: st ? `${st.running_runs}/${st.max_parallel_runs}` : "–", state: !st ? "off" : st.queued_runs > 0 ? "warn" : "ok" });
   const sched = shell.pipelines.filter((p) => (p.schedules || []).length);
   const paused = sched.filter((p) => p.paused).length;
-  checks.push({ name: "Scheduler", detail: sched.length ? `${sched.length} scheduled pipeline${sched.length === 1 ? "" : "s"}${paused ? `, ${paused} paused` : ""}` : "nothing scheduled", val: sched.length ? `${sched.length - paused} active` : "idle", state: sched.length ? (paused ? "warn" : "ok") : "off" });
+  checks.push({ name: "Scheduler", detail: sched.length ? `${sched.length} scheduled flow${sched.length === 1 ? "" : "s"}${paused ? `, ${paused} paused` : ""}` : "nothing scheduled", val: sched.length ? `${sched.length - paused} active` : "idle", state: sched.length ? (paused ? "warn" : "ok") : "off" });
   const invalid = shell.pipelines.filter((p) => !p.valid).length;
-  checks.push({ name: "Pipeline files", detail: invalid ? `${invalid} file${invalid === 1 ? "" : "s"} failed validation` : "all files parse", val: `${shell.pipelines.length - invalid}/${shell.pipelines.length}`, state: invalid ? "bad" : "ok" });
+  checks.push({ name: "Flow files", detail: invalid ? `${invalid} file${invalid === 1 ? "" : "s"} failed validation` : "all files parse", val: `${shell.pipelines.length - invalid}/${shell.pipelines.length}`, state: invalid ? "bad" : "ok" });
   const failedRecent = shell.runs.slice(0, 20).filter((r) => r.status === "failed").length;
   checks.push({ name: "Recent runs", detail: `${failedRecent} of the last ${Math.min(20, shell.runs.length)} failed`, val: shell.runs.length ? `${Math.round(100 - (failedRecent / Math.min(20, shell.runs.length)) * 100)}%` : "–", state: failedRecent > 3 ? "bad" : failedRecent ? "warn" : "ok" });
   const m = res.m;
@@ -1165,7 +1326,7 @@ function pickerPaint() {
     closePicker();
   };
   dlg.replaceChildren(...[
-    h("h2", { id: "picker-title" }, "Choose a pipeline file"),
+    h("h2", { id: "picker-title" }, "Choose a flow file"),
     picker.error && h("p", { class: "error", role: "alert", id: "picker-error" }, picker.error),
     l && h("div", { class: "picker-bar" },
       h("button", { type: "button", id: "picker-up", disabled: !l.parent, onclick: () => pickerLoad(l.parent) }, icon("up", "sm"), "Up"),
@@ -1217,10 +1378,10 @@ document.getElementById("picker").addEventListener("close", () => {
 const finder = { q: "", sel: 0, items: [] };
 function finderItems() {
   const q = finder.q.toLowerCase();
-  const pages = [["Dashboard", "#/", "dashboard"], ["Pipelines", "#/pipelines", "pipelines"], ["Runs", "#/runs", "runs"], ["Monitor", "#/monitor", "monitor"], ["Settings", "#/settings", "settings"]]
+  const pages = [["Dashboard", "#/", "dashboard"], ["Flows", "#/pipelines", "pipelines"], ["Runs", "#/runs", "runs"], ["Monitor", "#/monitor", "monitor"], ["Settings", "#/settings", "settings"]]
     .filter(([n]) => !q || n.toLowerCase().includes(q)).map(([n, to, ic]) => ({ group: "Pages", label: n, to, icon: icon(ic, "sm"), k: "" }));
   const pipes = shell.pipelines.filter((p) => !q || p.name.toLowerCase().includes(q)).slice(0, 6)
-    .map((p) => ({ group: "Pipelines", label: p.name, to: href.pipeline(p.name), icon: icon("pipelines", "sm"), k: pipelineState(p) }));
+    .map((p) => ({ group: "Flows", label: p.name, to: href.pipeline(p.name), icon: icon("pipelines", "sm"), k: pipelineState(p) }));
   const runs = shell.runs.filter((r) => !q || r.id.toLowerCase().includes(q) || r.pipeline.toLowerCase().includes(q)).slice(0, 6)
     .map((r) => ({ group: "Runs", label: `${r.pipeline} · ${shortId(r.id)}`, to: href.run(r.id), icon: statusGlyph(r.status, 14), k: r.status }));
   return [...pages, ...pipes, ...runs];
@@ -1238,7 +1399,7 @@ function finderPaint() {
   if (!finder.items.length) list.append(h("li", { class: "empty" }, "Nothing matches."));
   const old = dlg.querySelector("#finder-list");
   if (old) { old.replaceWith(list); dlg.querySelector("input").setAttribute("aria-activedescendant", finder.items.length ? "finder-opt-" + finder.sel : ""); return; }
-  const input = h("input", { type: "text", placeholder: "Jump to a page, pipeline or run…", "aria-label": "Jump to", "aria-controls": "finder-list", autocomplete: "off",
+  const input = h("input", { type: "text", placeholder: "Jump to a page, flow or run…", "aria-label": "Jump to", "aria-controls": "finder-list", autocomplete: "off",
     oninput: (e) => { finder.q = e.target.value; finder.sel = 0; finderPaint(); },
     onkeydown: (e) => {
       if (e.key === "ArrowDown") { e.preventDefault(); finder.sel = Math.min(finder.items.length - 1, finder.sel + 1); finderPaint(); }
@@ -1310,7 +1471,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => appl
 
 // ---------- shell: nav, sidebar live runs, connection ----------
 
-const NAV = [["dashboard", "Dashboard", "#/"], ["pipelines", "Pipelines", "#/pipelines"], ["runs", "Runs", "#/runs"], ["monitor", "Monitor", "#/monitor"], ["settings", "Settings", "#/settings"]];
+const NAV = [["dashboard", "Dashboard", "#/"], ["pipelines", "Flows", "#/pipelines"], ["runs", "Runs", "#/runs"], ["monitor", "Monitor", "#/monitor"], ["settings", "Settings", "#/settings"]];
 function paintNav(current) {
   const nav = document.getElementById("nav");
   if (!nav.children.length) nav.append(...NAV.map(([key, label, to]) => h("a", { href: to, "data-route": key, title: label }, icon(key), h("span", null, label))));
@@ -1444,13 +1605,18 @@ async function route(force) {
     const keptId = lastHash === location.hash && main.contains(active) && active.id ? active.id : "";
     const scroll = document.getElementById("log") ? document.getElementById("log").scrollTop : null;
     const pageScroll = lastHash === location.hash ? main.scrollTop : 0;
+    // The view is rebuilt and its log is painted a moment later: remember which card header had focus.
+    const inLog = main.contains(active) && active.tagName === "SUMMARY" && active.closest("#log");
+    if (inLog && lastHash === location.hash) logState.focusSec = active.parentElement.dataset.sec;
     paintCrumbs(view, arg, data);
     main.replaceChildren(...view.render(data).flat(Infinity).filter(Boolean));
     main.scrollTop = pageScroll;
     if (scroll != null && document.getElementById("log") && !logState.follow) {
       queueMicrotask(() => { document.getElementById("log").scrollTop = scroll; });
     }
-    if (kept >= 0) {
+    if (logState.focusSec) {
+      // paintLog gives focus back to the card header once the log is painted.
+    } else if (kept >= 0) {
       const target = (keptId && document.getElementById(keptId)) || main.querySelectorAll(FOCUSABLE)[kept];
       if (target) {
         target.focus({ preventScroll: true });

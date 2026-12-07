@@ -26,7 +26,7 @@ func invokeEnv(t *testing.T, cwd string, env []string) (int, string, string) {
 	ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
 	defer cancel()
 	var stdout, stderr bytes.Buffer
-	code := Run(ctx, []string{"run"}, cwd, env, &stdout, &stderr)
+	code := Run(ctx, []string{"run", "pipeline.yaml"}, cwd, env, &stdout, &stderr)
 	return code, stdout.String(), stderr.String()
 }
 
@@ -57,14 +57,14 @@ func definition(name, limit string, steps ...stepDef) string {
 
 func writeDefinition(t *testing.T, dir, body string) {
 	t.Helper()
-	if err := os.WriteFile(filepath.Join(dir, "truss.yaml"), []byte(body), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "pipeline.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func seedLog(t *testing.T, dir string) (string, []byte) {
 	t.Helper()
-	logPath := filepath.Join(dir, ".truss", "run.log")
+	logPath := filepath.Join(dir, ".truss", "state", "pipeline", "run.log")
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +218,7 @@ func TestRun_ConcurrentLogKeepsSetupAndSummaryShape(t *testing.T) {
 		t.Fatalf("exit = %d, stderr = %s\n%s", code, errOut, out)
 	}
 	_, texts := splitLog(t, out)
-	want := []string{"setup environment ready", "setup os ", "setup arch ", "setup shell ", "setup directory "}
+	want := []string{"==== Setup", "setup environment ready", "setup os ", "setup arch ", "setup shell ", "setup directory "}
 	for i, prefix := range want {
 		if i >= len(texts) || !strings.HasPrefix(texts[i], prefix) {
 			t.Fatalf("setup section line %d should start %q:\n%s", i+1, prefix, out)
@@ -411,7 +411,7 @@ func TestRun_RejectsMisspelledConcurrencyField(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("exit = %d, stderr = %s", code, errOut)
 	}
-	if !strings.HasPrefix(errOut, "error: ") || !strings.Contains(errOut, `unknown field "concurency" in pipeline`) {
+	if !strings.HasPrefix(errOut, "error: ") || !strings.Contains(errOut, `unknown field "concurency" in flow`) {
 		t.Fatalf("stderr = %q", errOut)
 	}
 	if out != "" {
@@ -442,9 +442,13 @@ func TestRun_NoLimitAndLimitOneKeepSequentialLogShape(t *testing.T) {
 				t.Fatalf("exit = %d, stderr = %s\n%s", code, errOut, out)
 			}
 			want := []string{
+				"==== Setup: the environment the steps run in ====",
 				"setup environment ready", "setup os X", "setup arch X", "setup shell X", "setup directory X",
+				"==== Step first ====",
 				"step first started", "step first | one 1", "step first | one 2", "step first finished duration D exit 0",
+				"==== Step second ====",
 				"step second started", "step second | two 1", "step second finished duration D exit 0",
+				"==== Summary ====",
 				"summary succeeded steps 2 duration D",
 			}
 			assertShape(t, normalized(t, out), want)
@@ -465,9 +469,13 @@ func TestRun_NoLimitAndLimitOneKeepSequentialLogShape(t *testing.T) {
 				t.Fatalf("exit = %d, stderr = %s\n%s", code, errOut, out)
 			}
 			want := []string{
+				"==== Setup: the environment the steps run in ====",
 				"setup environment ready", "setup os X", "setup arch X", "setup shell X", "setup directory X",
+				"==== Step first ====",
 				"step first started", "step first | one 1", "step first finished duration D exit 0",
+				"==== Step second ====",
 				"step second started", "step second finished duration D exit 1",
+				"==== Summary ====",
 				"summary failed steps 2 duration D",
 				"error fail-fast failed at second (exit 1)",
 			}
@@ -552,7 +560,7 @@ func TestRun_StepsKeepInvokerDirectoryEnvironmentAndRunNothingElse(t *testing.T)
 			}
 			for _, e := range entries {
 				switch e.Name() {
-				case "truss.yaml", ".truss", "only.txt":
+				case "pipeline.yaml", ".truss", "only.txt":
 				default:
 					t.Fatalf("unexpected file %q: a command other than a Step ran", e.Name())
 				}

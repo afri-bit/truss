@@ -1,0 +1,65 @@
+/* TRUSS brand tokens: TRUSS Amber on warm stone (ADR 0028).
+   The same values as TRUSS Desktop (internal/webui/assets/style.css), so the site and the product
+   read as one family. Warm stone neutrals carry the interface; amber is the one accent (the logo's
+   truss mark); green, blue and red appear only to show a step's state, as in Desktop. Never violet.
+   Dark is the default and the only scheme of the home page; the docs also follow the light scheme. */
+:root {
+  --tr-bg: #0b0a09;
+  --tr-surface: #151412;
+  --tr-surface-2: #1a1916;
+  --tr-surface-3: #211f1c;
+  --tr-line: #292724;
+  --tr-line-2: #36332f;
+  --tr-grid: #1e1c19;
+  --tr-text: #ecebe8;
+  --tr-text-2: #b3aea5;
+  --tr-text-3: #8c877e;
+  --tr-ink: #faf9f7; /* headings */
+  --tr-accent: #f5a524;
+  --tr-accent-text: #ffb84d;
+  --tr-accent-soft: #2b200d;
+  --tr-accent-ink: #1a1000; /* text on an amber fill, 9:1 */
+  --tr-run: #5aa2ff;
+  --tr-run-soft: #13203a;
+  --tr-ok: #3fcf8e;
+  --tr-ok-soft: #0f2a1f;
+  --tr-bad: #ff5d52;
+  --tr-warn: #d8b24a;
+  --tr-off: #8f8a82;
+  --tr-log-bg: #080706;
+  --tr-log-bar: #11100e;
+  --tr-log-line: #211f1c;
+  --tr-log-text: #dcd9d4;
+  --tr-log-dim: #8c877e;
+  --tr-log-ok: #3fcf8e;
+  --tr-log-meta: #8fa6c4;
+  --tr-sans: 'Plex Sans', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --tr-mono: 'Plex Mono', 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --tr-bg: #f6f5f3;
+  --tr-surface: #ffffff;
+  --tr-surface-2: #faf9f7;
+  --tr-surface-3: #f2f0ec;
+  --tr-line: #e7e4df;
+  --tr-line-2: #d7d2ca;
+  --tr-grid: #efece8;
+  --tr-text: #292622;
+  --tr-text-2: #57524b;
+  --tr-text-3: #6b655d;
+  --tr-ink: #0f0d0b;
+  --tr-accent: #f5a524;
+  --tr-accent-text: #9c5400;
+  --tr-accent-soft: #fdf2dc;
+  --tr-accent-ink: #1a1000;
+  --tr-run: #155fcc;
+  --tr-run-soft: #e8f0fd;
+  --tr-ok: #127535;
+  --tr-ok-soft: #e7f6ec;
+  --tr-bad: #c42619;
+  --tr-warn: #8f6b00;
+  --tr-off: #6b655d;
+  color-scheme: light;
+}

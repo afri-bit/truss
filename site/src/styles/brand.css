@@ -1,0 +1,79 @@
+/* The docs use Starlight's own design and layout, in the TRUSS colours: TRUSS Amber on warm stone.
+   Dark: Desktop's warm stone and amber (tokens.css). Light: Starlight's own light greys, with the
+   amber accent. No violet anywhere: Starlight's purple (used by tips) becomes teal, its blue the
+   run blue. */
+@import './tokens.css';
+
+:root {
+  /* A wider reading column than Starlight's 45rem. */
+  --sl-content-width: 60rem;
+
+  --sl-hue-purple: 178;
+  --sl-hue-blue: 214;
+
+  /* Starlight's greys, dark scheme: Desktop's warm stone ramp. */
+  --sl-color-white: var(--tr-ink);
+  --sl-color-gray-1: var(--tr-text);
+  --sl-color-gray-2: var(--tr-text-2);
+  --sl-color-gray-3: var(--tr-text-3);
+  --sl-color-gray-4: #4d4943;
+  --sl-color-gray-5: var(--tr-line);
+  --sl-color-gray-6: var(--tr-surface);
+  --sl-color-black: var(--tr-bg);
+
+  /* The accent is amber: links and the current page are amber text, a filled control is amber. */
+  --sl-color-accent-low: var(--tr-accent-soft);
+  --sl-color-accent: var(--tr-accent);
+  --sl-color-accent-high: var(--tr-accent-text);
+  --sl-color-bg-nav: var(--tr-surface);
+  --sl-color-bg-sidebar: var(--tr-surface);
+  --sl-color-bg-inline-code: var(--tr-surface-3);
+  --sl-color-hairline: var(--tr-line);
+  --sl-color-hairline-light: var(--tr-line-2);
+  --sl-color-hairline-shade: var(--tr-bg);
+  --sl-color-backdrop-overlay: rgba(8, 7, 6, 0.7);
+}
+
+/* Light: Starlight's own greys, with an amber accent. Text on the accent is white (5:1 or more). */
+:root[data-theme='light'] {
+  --sl-color-accent-low: #fdf2dc;
+  --sl-color-accent: #a85a00;
+  --sl-color-accent-high: #8a4a00;
+}
+
+/* Starlight pushes the content against the table of contents and gives the spare width to the
+   left. Keep the table of contents at its own width on the right edge and centre the content
+   between it and the sidebar, so the gap on both sides is the same. */
+@media (min-width: 72rem) {
+  .right-sidebar-container {
+    width: var(--sl-sidebar-width);
+  }
+  [data-has-sidebar][data-has-toc] .main-pane {
+    --sl-content-margin-inline: auto;
+    width: calc(100% - var(--sl-sidebar-width));
+  }
+}
+
+/* The current page in the sidebar: accent text on a light tint, not a solid fill, so it marks the
+   place without being the loudest colour on the page. */
+nav.sidebar [aria-current='page'],
+nav.sidebar [aria-current='page']:hover,
+nav.sidebar [aria-current='page']:focus {
+  background-color: color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
+  color: var(--sl-color-text-accent);
+}
+
+/* Diagrams (Mermaid) sit on a surface. */
+pre.mermaid {
+  background: var(--sl-color-bg-inline-code);
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 6px;
+  padding: 1rem;
+  overflow-x: auto;
+  text-align: center;
+}
+pre.mermaid:not([data-processed]) {
+  white-space: pre;
+  text-align: left;
+  font-size: 0.8125rem;
+}

@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
@@ -20,12 +21,14 @@ import (
 	"reflect"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/afri-bit/truss/internal/api"
 	"github.com/afri-bit/truss/internal/home"
 	"github.com/afri-bit/truss/internal/metrics"
 	"github.com/afri-bit/truss/internal/pipeline"
+	"github.com/afri-bit/truss/internal/project"
 	"github.com/afri-bit/truss/internal/registry"
 	"github.com/afri-bit/truss/internal/runs"
 	"github.com/afri-bit/truss/internal/scheduler"
@@ -45,6 +48,9 @@ type Options struct {
 	Address string
 	// MaxParallelRuns limits runs that execute at once; 0 means the default.
 	MaxParallelRuns int
+	// KeepRuns is how many finished runs stay in the history; 0 means the
+	// default.
+	KeepRuns int
 	// Version is the product version reported by the API.
 	Version string
 	// Env is the environment steps start from ("KEY=value" entries).
@@ -67,6 +73,18 @@ type definition struct {
 	def     pipeline.Pipeline
 	plan    pipeline.ExecutionPlan
 	err     error
+	// retry is set when the file exists but could not be read: it is read again
+	// at every check, so a read that failed for a passing reason heals without
+	// another edit.
+	retry bool
+	// named is pipeline.name from the last reading that got that far. It
+	// survives a file that stops loading, so the name shown does not jump back.
+	named string
+	// notify is the notify block of the last definition that loaded: a file
+	// that stops loading still notifies about the runs it fails (spec 030).
+	notify *pipeline.Notify
+	// checked is when the file was last looked at, by the clock of this machine.
+	checked time.Time
 	// armed holds the schedules given to the scheduler: those of the last
 	// definition that was valid. A file that turns invalid keeps them, so a
 	// fire time that passes is recorded as a failed run (FR-021).
@@ -77,16 +95,34 @@ type definition struct {
 
 // Daemon is one running TRUSS service.
 type Daemon struct {
-	opts     Options
-	registry *registry.Registry
-	runs     *runs.Manager
-	metrics  *metrics.Sampler
-	listener net.Listener
-	endpoint api.Endpoint
+	// lastFresh is when a lookup last looked at every file without the throttle;
+	// the caller holds mu.
+	lastFresh time.Time
+	opts      Options
+	registry  *registry.Registry
+	runs      *runs.Manager
+	metrics   *metrics.Sampler
+	listener  net.Listener
+	endpoint  api.Endpoint
 
 	mu    sync.Mutex // guards sched and defs
 	sched *scheduler.Scheduler
 	defs  map[string]*definition
+
+	// watches is the on.file state per flow, and pendingRuns the on.run
+	// runs waiting for a hook run of their flow to end (name to chain); only
+	// the Serve goroutine uses them.
+	watches     map[string]*fileWatch
+	pendingRuns map[string]int
+	// finished receives runs that ended, for on.run (spec 029); dropped
+	// counts those that did not fit.
+	finished chan finishedRun
+	dropped  *atomic.Int64
+	// notifyCtx ends when the daemon stops; notifying counts the
+	// notifications being sent (spec 030).
+	notifyCtx  context.Context
+	stopNotify context.CancelFunc
+	notifying  sync.WaitGroup
 
 	stopOnce sync.Once
 	stop     chan struct{}
@@ -127,7 +163,16 @@ func Start(ctx context.Context, opts Options) (*Daemon, error) {
 	if err != nil {
 		return nil, err
 	}
-	mgr, err := runs.Open(runs.Options{Dir: opts.Home.Runs(), MaxParallel: opts.MaxParallelRuns, Env: opts.Env, Secrets: secrets.Open(opts.Home.Secrets()).Load, Now: opts.Now, Resolve: resolver(reg), Folders: func(name string) (string, string) { return opts.Home.PipelineData(name), opts.Home.PipelineCache(name) }})
+	finished := make(chan finishedRun, 256)
+	dropped := &atomic.Int64{}
+	mgr, err := runs.Open(runs.Options{Dir: opts.Home.Runs(), MaxParallel: opts.MaxParallelRuns, Keep: opts.KeepRuns, Env: opts.Env, Secrets: secrets.Open(opts.Home.Secrets()).Load, Now: opts.Now, Resolve: resolver(reg), Folders: func(name string) (string, string) { return opts.Home.PipelineData(name), opts.Home.PipelineCache(name) },
+		Finished: func(run api.Run, chain int) {
+			select {
+			case finished <- finishedRun{run, chain}:
+			default: // the daemon is far behind: counted and logged by Serve
+				dropped.Add(1)
+			}
+		}})
 	if err != nil {
 		return nil, err
 	}
@@ -145,15 +190,20 @@ func Start(ctx context.Context, opts Options) (*Daemon, error) {
 	}
 	now := opts.Now()
 	d := &Daemon{
-		opts:     opts,
-		registry: reg,
-		runs:     mgr,
-		listener: ln,
-		endpoint: api.Endpoint{Address: ln.Addr().String(), Token: hex.EncodeToString(token), PID: os.Getpid(), StartedAt: now, Version: opts.Version},
-		sched:    scheduler.New(opts.Grace),
-		defs:     map[string]*definition{},
-		stop:     make(chan struct{}),
+		opts:        opts,
+		registry:    reg,
+		runs:        mgr,
+		listener:    ln,
+		endpoint:    api.Endpoint{Address: ln.Addr().String(), Token: hex.EncodeToString(token), PID: os.Getpid(), StartedAt: now, Version: opts.Version},
+		sched:       scheduler.New(opts.Grace),
+		defs:        map[string]*definition{},
+		stop:        make(chan struct{}),
+		watches:     map[string]*fileWatch{},
+		pendingRuns: map[string]int{},
+		finished:    finished,
+		dropped:     dropped,
 	}
+	d.notifyCtx, d.stopNotify = context.WithCancel(context.Background())
 	d.metrics = metrics.New(metrics.Options{Self: os.Getpid(), Targets: d.metricTargets})
 
 	// Count schedules from the last moment a daemon watched the clock, so the
@@ -216,6 +266,13 @@ loop:
 			break loop
 		case <-ticker.C:
 			d.tick()
+			d.checkFileHooks(d.opts.Now())
+			d.startPendingRuns()
+			if n := d.dropped.Swap(0); n > 0 {
+				d.logf("%d ended runs were not checked for on.run and notifications: the daemon was too busy", n)
+			}
+		case f := <-d.finished:
+			d.runFinished(f)
 		}
 	}
 
@@ -223,6 +280,16 @@ loop:
 	defer cancel()
 	_ = server.Shutdown(shutdownCtx)
 	d.runs.Close()
+	// Notifications still being sent get a few seconds, then are stopped.
+	waited := make(chan struct{})
+	go func() { d.notifying.Wait(); close(waited) }()
+	select {
+	case <-waited:
+	case <-time.After(5 * time.Second):
+		d.stopNotify()
+		<-waited
+	}
+	d.stopNotify()
 	d.saveClock(d.opts.Now())
 	_ = os.Remove(d.opts.Home.Endpoint())
 	d.logf("daemon stopped")
@@ -244,9 +311,9 @@ func (d *Daemon) tick() {
 		switch dec.Action {
 		case scheduler.Missed:
 			if _, err := d.runs.Record(dec.Pipeline, api.TriggerSchedule, dec.ScheduledFor, api.RunSkipped, missedReason); err != nil {
-				d.logf("pipeline %s: record missed schedule: %v", dec.Pipeline, err)
+				d.logf("flow %s: record missed schedule: %v", dec.Pipeline, err)
 			}
-			d.logf("pipeline %s: skipped the schedule %q for %s (missed)", dec.Pipeline, dec.Cron, stamp(dec.ScheduledFor))
+			d.logf("flow %s: skipped the schedule %q for %s (missed)", dec.Pipeline, dec.Cron, stamp(dec.ScheduledFor))
 		case scheduler.Fire, scheduler.CatchUp:
 			trigger := api.TriggerSchedule
 			if dec.Action == scheduler.CatchUp {
@@ -254,10 +321,10 @@ func (d *Daemon) tick() {
 			}
 			run, err := d.submit(dec.Pipeline, trigger, dec.ScheduledFor)
 			if err != nil {
-				d.logf("pipeline %s: schedule %q could not start a run: %v", dec.Pipeline, dec.Cron, err)
+				d.logf("flow %s: schedule %q could not start a run: %v", dec.Pipeline, dec.Cron, err)
 				continue
 			}
-			d.logf("pipeline %s: schedule %q for %s -> run %s (%s)", dec.Pipeline, dec.Cron, stamp(dec.ScheduledFor), run.ID, run.Status)
+			d.logf("flow %s: schedule %q for %s -> run %s (%s)", dec.Pipeline, dec.Cron, stamp(dec.ScheduledFor), run.ID, run.Status)
 		}
 	}
 	// Remember the moment right away after acting, so a crash cannot make
@@ -298,24 +365,41 @@ func (d *Daemon) load(e registry.Entry, since time.Time, force bool) *definition
 	old := d.defs[e.Name]
 	info, statErr := os.Stat(e.Path)
 	// A file is read again only when it changed; a missing file only when it appears.
-	unchanged := old != nil && statErr == nil && !old.modTime.IsZero() && info.ModTime().Equal(old.modTime) && info.Size() == old.size
-	missingStill := old != nil && statErr != nil && old.modTime.IsZero()
+	unchanged := old != nil && statErr == nil && !old.retry && !old.modTime.IsZero() && info.ModTime().Equal(old.modTime) && info.Size() == old.size
+	missingStill := old != nil && statErr != nil && !old.retry && old.modTime.IsZero()
 	cur := old
 	if force || (!unchanged && !missingStill) {
-		cur = &definition{}
+		cur = &definition{checked: time.Now()}
 		if old != nil {
-			cur.armed, cur.scheduled = old.armed, old.scheduled
+			cur.armed, cur.scheduled, cur.named = old.armed, old.scheduled, old.named
 		}
 		if statErr != nil {
-			cur.err = fmt.Errorf("read pipeline definition: %w", statErr)
+			cur.err = fmt.Errorf("read flow file: %w", statErr)
 		} else {
 			cur.modTime, cur.size = info.ModTime(), info.Size()
 			cur.def, cur.plan, cur.err = readDefinition(e.Path)
+			// A read that failed is tried again (a file another program held for a
+			// moment). A file that fails on its content fails the same way until it
+			// changes, so it is not parsed again.
+			var readErr *fs.PathError
+			cur.retry = errors.As(cur.err, &readErr)
+			if cur.def.Name != "" {
+				cur.named = cur.def.Name
+			}
+		}
+		if old != nil {
+			cur.notify = old.notify
 		}
 		if cur.err == nil {
+			cur.notify = cur.def.Notify
 			cur.armed = cur.def.Schedules
 		}
 		d.defs[e.Name] = cur
+		if old != nil && !unchanged {
+			d.logChanged(e, old, cur)
+		}
+	} else {
+		cur.checked = time.Now()
 	}
 	// The scheduler is told again only when the schedules really changed (or
 	// were switched on or off). Reloading an unchanged file, as a manual
@@ -332,6 +416,35 @@ func (d *Daemon) load(e registry.Entry, since time.Time, force bool) *definition
 	return cur
 }
 
+// checkEvery is how long a request trusts the last look at a file. The tick
+// looks every second regardless, so this only spares the file system when
+// Desktop and scripts ask often.
+const checkEvery = 250 * time.Millisecond
+
+// check is load for a request that shows or uses a pipeline: it looks at the
+// file unless it was looked at a moment ago. The caller holds d.mu.
+func (d *Daemon) check(e registry.Entry) *definition {
+	if cur := d.defs[e.Name]; cur != nil && time.Since(cur.checked) < checkEvery {
+		return cur
+	}
+	return d.load(e, d.opts.Now(), false)
+}
+
+// logChanged records that a registered file was read again because it changed.
+// A file that stays broken is logged once, not at every check.
+func (d *Daemon) logChanged(e registry.Entry, old, cur *definition) {
+	switch {
+	case cur.err != nil && old.err != nil && cur.err.Error() == old.err.Error():
+		return
+	case cur.err != nil:
+		d.logf("flow %s: file changed and does not load: %v", e.Name, cur.err)
+	case cur.def.Name != e.Name:
+		d.logf("flow %s: file changed, read again (it is named %s)", e.Name, cur.def.Name)
+	default:
+		d.logf("flow %s: file changed, read again", e.Name)
+	}
+}
+
 // maxDefinitionBytes bounds a registered definition file; the daemon reads
 // these on every change and must not be made to read without limit.
 const maxDefinitionBytes = 1 << 20
@@ -344,14 +457,23 @@ func resolver(reg *registry.Registry) runs.Resolver {
 			return pipeline.Pipeline{}, "", fmt.Errorf("%w: %q", registry.ErrNotFound, name)
 		}
 		def, _, err := readDefinition(e.Path)
-		return def, filepath.Dir(e.Path), err
+		return def, workingDir(e.Path), err
 	}
+}
+
+// workingDir is where the steps of a registered file run: the project root
+// for a flow in <root>/.truss/flows/, else the file's own folder.
+func workingDir(path string) string {
+	if root, ok := project.RootOf(path); ok {
+		return root
+	}
+	return filepath.Dir(path)
 }
 
 func readDefinition(path string) (pipeline.Pipeline, pipeline.ExecutionPlan, error) {
 	info, err := os.Stat(path)
 	if err != nil {
-		return pipeline.Pipeline{}, pipeline.ExecutionPlan{}, fmt.Errorf("read pipeline definition: %w", err)
+		return pipeline.Pipeline{}, pipeline.ExecutionPlan{}, fmt.Errorf("read flow file: %w", err)
 	}
 	if !info.Mode().IsRegular() {
 		return pipeline.Pipeline{}, pipeline.ExecutionPlan{}, fmt.Errorf("%s is not a regular file", path)
@@ -363,6 +485,17 @@ func readDefinition(path string) (pipeline.Pipeline, pipeline.ExecutionPlan, err
 	if err != nil {
 		return def, pipeline.ExecutionPlan{}, err
 	}
+	if def.Name == "" {
+		def.Name = project.FileStem(path) // spec 016 FR-008
+	}
+	// A flow of a project gets the project-wide env (spec 026).
+	if root, ok := project.RootOf(path); ok {
+		proj, err := project.Open(root)
+		if err != nil {
+			return def, pipeline.ExecutionPlan{}, err
+		}
+		def.ProjectEnv = proj.Env
+	}
 	if err := pipeline.Validate(def); err != nil {
 		return def, pipeline.ExecutionPlan{}, err
 	}
@@ -372,6 +505,15 @@ func readDefinition(path string) (pipeline.Pipeline, pipeline.ExecutionPlan, err
 
 // submit reads the definition as it is now and requests a run of it.
 func (d *Daemon) submit(name, trigger string, scheduledFor time.Time) (api.Run, error) {
+	return d.submitRequest(name, trigger, scheduledFor, nil, 0)
+}
+
+// submitHook requests a run started by a hook (spec 029).
+func (d *Daemon) submitHook(name, trigger string, changed []string, chain int) (api.Run, error) {
+	return d.submitRequest(name, trigger, time.Time{}, changed, chain)
+}
+
+func (d *Daemon) submitRequest(name, trigger string, scheduledFor time.Time, changed []string, chain int) (api.Run, error) {
 	e, ok := d.registry.Get(name)
 	if !ok {
 		return api.Run{}, fmt.Errorf("%w: %q", registry.ErrNotFound, name)
@@ -387,7 +529,7 @@ func (d *Daemon) submit(name, trigger string, scheduledFor time.Time) (api.Run, 
 	}
 	data, cache := d.opts.Home.PipelineData(name), d.opts.Home.PipelineCache(name)
 	if err := os.MkdirAll(cache, 0o700); err != nil {
-		err = fmt.Errorf("prepare the data folder of pipeline %s: %w", name, err)
+		err = fmt.Errorf("prepare the data folder of flow %s: %w", name, err)
 		if trigger != api.TriggerManual {
 			_, _ = d.runs.Record(name, trigger, scheduledFor, api.RunFailed, err.Error())
 		}
@@ -396,11 +538,14 @@ func (d *Daemon) submit(name, trigger string, scheduledFor time.Time) (api.Run, 
 	return d.runs.Submit(runs.Request{
 		Pipeline:     name,
 		Definition:   cur.def,
-		Dir:          filepath.Dir(e.Path),
+		Dir:          workingDir(e.Path),
+		ProjectDir:   workingDir(e.Path),
 		DataDir:      data,
 		CacheDir:     cache,
 		Trigger:      trigger,
 		ScheduledFor: scheduledFor,
+		ChangedFiles: changed,
+		Chain:        chain,
 	})
 }
 
@@ -411,17 +556,37 @@ func (e *invalidError) Error() string { return e.err.Error() }
 func (e *invalidError) Unwrap() error { return e.err }
 
 // view builds the API form of one registered pipeline.
-func (d *Daemon) view(e registry.Entry) api.Pipeline {
-	p := api.Pipeline{Name: e.Name, Path: e.Path, Paused: e.Paused, RegisteredAt: e.RegisteredAt, Schedules: []api.Schedule{}, Steps: []api.PlanStep{}}
-	d.mu.Lock()
-	cur := d.defs[e.Name]
-	if cur == nil {
-		cur = d.load(e, d.opts.Now(), false)
+func (d *Daemon) view(e registry.Entry) api.Pipeline { return d.viewAs(e, d.names()) }
+
+// viewAs is view with the names shown for every registration already worked
+// out (see shownNames).
+func (d *Daemon) viewAs(e registry.Entry, shown map[string]string) api.Pipeline {
+	name := shown[e.Name]
+	if name == "" {
+		name = e.Name
 	}
+	p := api.Pipeline{Name: name, Path: e.Path, Paused: e.Paused, RegisteredAt: e.RegisteredAt, Schedules: []api.Schedule{}, Steps: []api.PlanStep{}}
+	if name != e.Name {
+		p.RegisteredName = e.Name
+	}
+	d.mu.Lock()
+	// The file is checked on every read, so a view never lags an edit; the
+	// check reads the file only when its size or time changed.
+	cur := d.check(e)
 	next := d.sched.Next(e.Name)
 	d.mu.Unlock()
 
-	p.ActiveRuns, p.LastRun = d.runs.Summary(e.Name)
+	var history []string
+	if name != e.Name {
+		history = []string{e.Name, name}
+	} else {
+		history = []string{e.Name}
+	}
+	p.ActiveRuns, p.LastRun = d.runs.SummaryFor(history)
+	if p.LastRun != nil {
+		last := showRun(shown, *p.LastRun)
+		p.LastRun = &last
+	}
 	if cur.err != nil {
 		p.Error = cur.err.Error()
 		return p

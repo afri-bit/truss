@@ -1,0 +1,18 @@
+{
+  "work_id": "feature--023-step-debugging",
+  "title": "Step debugging: inspect a step, run one step, env table",
+  "tier": 2,
+  "branch": "feature/023-step-debugging",
+  "status": "done",
+  "step": "merged into main (confirmed 2026-11-25)",
+  "steps_done": [],
+  "requirements": [],
+  "specs": [],
+  "owner_agent": "orchestrator",
+  "blockers": [],
+  "open_questions": [],
+  "next_actions": [],
+  "pr": null,
+  "created": "2026-11-19T19:51:06Z",
+  "updated": "2026-11-25T14:58:03Z"
+}

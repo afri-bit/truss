@@ -727,3 +727,62 @@ func TestManager_AStepWaitingToRetryHasNoLiveProcess(t *testing.T) {
 		t.Fatalf("an ended run is still measured: %+v", live)
 	}
 }
+
+func TestListForAndSummaryForTakeSeveralNames(t *testing.T) {
+	m := open(t, Options{})
+	for _, name := range []string{"alpha", "beta", "other", "beta"} {
+		if _, err := m.Record(name, api.TriggerSchedule, time.Time{}, api.RunSkipped, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list := m.ListFor([]string{"alpha", "beta"}, 0)
+	if len(list) != 3 || list[0].Reason != "beta" || list[1].Reason != "beta" || list[2].Reason != "alpha" {
+		t.Fatalf("runs of alpha and beta = %+v, want the three of them, newest first", list)
+	}
+	if got := m.ListFor([]string{"beta"}, 1); len(got) != 1 || got[0].ID != list[0].ID {
+		t.Fatalf("limit over one name = %+v", got)
+	}
+	if got := m.ListFor(nil, 0); len(got) != 4 {
+		t.Fatalf("no names lists every run, got %d", len(got))
+	}
+	if got := m.ListFor([]string{"missing"}, 0); len(got) != 0 {
+		t.Fatalf("unknown name = %+v", got)
+	}
+	if active, last := m.SummaryFor([]string{"alpha", "beta"}); active != 0 || last == nil || last.ID != list[0].ID {
+		t.Fatalf("summary = %d %+v, want the newest run of either name", active, last)
+	}
+	if active, last := m.SummaryFor([]string{"missing"}); active != 0 || last != nil {
+		t.Fatalf("summary of an unknown name = %d %+v", active, last)
+	}
+}
+
+// Spec 029 FR-008: a queued file-hook run keeps its list of changed files
+// across a restart.
+func TestQueue_AQueuedFileRunKeepsItsChangedFiles(t *testing.T) {
+	dir := t.TempDir()
+	gate := filepath.Join(t.TempDir(), "gate")
+	show := "cat \"$TRUSS_CHANGED_FILES\""
+	if runtime.GOOS == "windows" {
+		show = "type \"%TRUSS_CHANGED_FILES%\""
+	}
+	blocker := def("b", pipeline.OverlapQueue, pipeline.Step{ID: "wait", Run: waitFor(gate)})
+	watcher := def("w", pipeline.OverlapQueue, pipeline.Step{ID: "show", Run: show})
+	first := open(t, Options{Dir: dir, MaxParallel: 1})
+	r1 := submit(t, first, "b", blocker)
+	r2, err := first.Submit(Request{Pipeline: "w", Definition: watcher, Dir: t.TempDir(), Trigger: api.TriggerFile,
+		ChangedFiles: []string{"inbox/a.jpg", "inbox/b.jpg"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	await(t, first, r1.ID, api.RunRunning)
+	first.Close()
+	release(t, gate)
+
+	again := open(t, Options{Dir: dir, MaxParallel: 1, Resolve: resolveTo(t.TempDir(), map[string]pipeline.Pipeline{"w": watcher})})
+	again.Resume()
+	got := await(t, again, r2.ID, api.RunSucceeded, api.RunFailed)
+	data, _, _, _ := again.Log(r2.ID, 0)
+	if got.Status != api.RunSucceeded || !strings.Contains(string(data), "inbox/a.jpg") || !strings.Contains(string(data), "inbox/b.jpg") {
+		t.Fatalf("run = %+v\n%s", got, data)
+	}
+}

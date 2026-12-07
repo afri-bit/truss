@@ -1,6 +1,7 @@
 # Contract: Run log
 
 **Status**: Replaces the unreleased transcript in `specs/001-host-pipeline-engine/contracts/cli.md`  
+**Changed by [spec 020](../../020-readable-run-log/spec.md)**: three kinds of heading line (`==== ... ====`) are added before the setup, each step and the summary. The lines below are otherwise unchanged.  
 **Compatibility**: No version has been tagged. Schema version `"1"` and sequential fail-fast execution are unchanged. A successful step now shows its start, finish, duration, and Exit Code. Every line TRUSS writes carries a timestamp. The failure line is part of this log.
 
 ## Line
@@ -69,4 +70,4 @@ When the command did not start:
 
 ## Saved copy
 
-The bytes above are the whole run log. `.truss/run.log` in the invoker's working directory contains those bytes and nothing else. The next finished run replaces the file.
+The bytes above are the whole run log. `.truss/run.log` in the invoker's working directory contains those bytes and nothing else. The next finished run replaces the file. *Changed by [spec 016](../../016-project-layout/spec.md): The file is `.truss/state/<flow>/run.log`.*

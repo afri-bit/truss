@@ -25,13 +25,13 @@ for (const scheme of ["light", "dark"]) {
     await d.waitRun(run.id);
     const page = await b.newPage({ colorScheme: scheme });
     await page.goto(d.authedUrl());
-    for (const [hash, heading] of [["#/", "Dashboard"], ["#/pipelines", "Pipelines"], ["#/pipelines/ok", "ok"], ["#/runs", "Runs"], ["#/runs/" + run.id, run.id], ["#/monitor", "Monitor"], ["#/settings", "Settings"]]) {
+    for (const [hash, heading] of [["#/", "Dashboard"], ["#/pipelines", "Flows"], ["#/pipelines/ok", "ok"], ["#/runs", "Runs"], ["#/runs/" + run.id, run.id], ["#/monitor", "Monitor"], ["#/settings", "Settings"]]) {
       await page.evaluate((h) => { location.hash = h; }, hash);
       await page.locator("h1", { hasText: heading }).first().waitFor();
       await page.waitForTimeout(300);
     }
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    assert.equal(bg, scheme === "dark" ? "rgb(12, 14, 18)" : "rgb(243, 244, 246)");
+    assert.equal(bg, scheme === "dark" ? "rgb(11, 10, 9)" : "rgb(246, 245, 243)");
     assert.deepEqual(page.problems, []);
     await page.context().close();
   });
@@ -57,7 +57,7 @@ test("an empty daemon shows helpful empty states", async () => {
     await page.getByText("No schedules.").waitFor();
     await page.getByText("No runs yet.").first().waitFor();
     await page.evaluate(() => { location.hash = "#/pipelines"; });
-    await page.getByText("No pipelines registered yet").waitFor();
+    await page.getByText("No flows registered yet").waitFor();
     // Picker over a folder with nothing to show.
     await page.locator("#register-path").fill(require("node:path").join(empty.homeDir, ".secret-dir", "x.yaml"));
     await page.locator("#browse").click();

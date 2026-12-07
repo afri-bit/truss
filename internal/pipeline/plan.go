@@ -41,10 +41,19 @@ func flatten(p Pipeline) []Step {
 	if len(p.Jobs) == 0 {
 		steps := make([]Step, len(p.Steps))
 		for i, s := range p.Steps {
-			s.Env = mergeEnv(p.Env, s.Env)
+			s.EnvSource = envSource(layer{"project", p.ProjectEnv}, layer{"pipeline", p.Env}, layer{"step", s.Env})
+			// A step of a debug slice (Slice) is already planned and keeps its
+			// layers; it comes with no flow or project env of its own.
+			if s.EnvLayers == nil {
+				s.EnvLayers = layers(p.ProjectEnv, p.Env, s.Env)
+			}
+			s.Env = mergeEnv(p.ProjectEnv, p.Env, s.Env)
 			s.Secrets = mergeNames(p.Secrets, s.Secrets)
 			if s.Dir == "" {
 				s.Dir = p.Workdir
+			}
+			if s.KillTimeout == 0 {
+				s.KillTimeout = p.KillTimeout
 			}
 			steps[i] = s
 		}
@@ -66,7 +75,9 @@ func flatten(p Pipeline) []Step {
 			s.ID = joinID(job.ID, s.ID)
 			s.Job, s.JobFirst, s.JobIf = job.ID, i == 0, job.If
 			s.Needs = needs
-			s.Env = mergeEnv(p.Env, job.Env, s.Env)
+			s.EnvSource = envSource(layer{"project", p.ProjectEnv}, layer{"pipeline", p.Env}, layer{"job " + job.ID, job.Env}, layer{"step", s.Env})
+			s.EnvLayers = layers(p.ProjectEnv, p.Env, job.Env, s.Env)
+			s.Env = mergeEnv(p.ProjectEnv, p.Env, job.Env, s.Env)
 			s.Secrets = mergeNames(p.Secrets, job.Secrets, s.Secrets)
 			// The nearest setting wins: step, job, then pipeline workdir.
 			if s.Dir == "" {
@@ -75,11 +86,36 @@ func flatten(p Pipeline) []Step {
 			if s.Dir == "" {
 				s.Dir = p.Workdir
 			}
+			if s.KillTimeout == 0 {
+				s.KillTimeout = p.KillTimeout
+			}
 			steps = append(steps, s)
 			needs = []string{s.ID}
 		}
 	}
 	return steps
+}
+
+// layer is one level of environment variables and the name it is shown under.
+type layer struct {
+	label string
+	env   map[string]string
+}
+
+// envSource returns, for every variable in the layers, the label of the
+// layer that wins (the last one that sets it). It returns nil when no layer
+// sets anything.
+func envSource(layers ...layer) map[string]string {
+	var out map[string]string
+	for _, l := range layers {
+		for k := range l.env {
+			if out == nil {
+				out = make(map[string]string)
+			}
+			out[k] = l.label
+		}
+	}
+	return out
 }
 
 // mergeEnv returns one map holding every layer; later layers win.
@@ -119,4 +155,15 @@ func ready(s Step, placed map[string]bool) bool {
 		}
 	}
 	return true
+}
+
+// layers keeps the non-empty variable layers, lowest first.
+func layers(all ...map[string]string) []map[string]string {
+	var out []map[string]string
+	for _, l := range all {
+		if len(l) > 0 {
+			out = append(out, l)
+		}
+	}
+	return out
 }

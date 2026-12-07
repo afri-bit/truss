@@ -5,12 +5,93 @@ All notable changes to TRUSS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Dates below are when the work landed on `main`. No version has been tagged yet, so there is no released section.
+Dates below are when a release was made. 0.1.0 is the first release.
 
 ## [Unreleased]
 
+### Added
+
+- TRUSS and other tools: why TRUSS, and when not  
+  A new page in the docs (Start here) compares TRUSS with GitHub Actions, Jenkins, act, Dagger, Make and cron, says when to pick each, lists what TRUSS does not do (no isolation, no team server, one shell per system, no matrix builds or artifacts), and shows how to call `truss run` from your CI. The README's "Why TRUSS" and the home page ("Not a CI service") say the same in short.
+
 ### Changed
 
+- Home page, README and overview use one story and one word  
+  The site's home page says "flows" where it said "pipelines" (title, hero, sample file and output, Desktop mock). The README names v0.3.0 as the latest release and starts with `truss init`, and the roadmap no longer lists hooks, which shipped. The overview no longer says "workflow".
+- A fresher amber for Desktop, the docs and the logo  
+  TRUSS Desktop, the docs and the logo use TRUSS Amber `#f5a524` on warm stone instead of the muted amber on blue-grey graphite, in both the dark and the light theme. The logo is a darker amber on light backgrounds so it stays visible (specs/017-docs-site, ADR 0028).
+
+## [0.3.0] - 2026-12-01
+
+Set it and forget it: robust runs, hooks on file changes, notifications, built-in variables, a daemon config file, one vocabulary (flow), a neater command line, `truss init` and user documentation.
+
+### Added
+
+- Documentation for users, rewritten  
+  The site now holds only what a user needs: Start here (what TRUSS is, install, quick start), Guides (schedules, hooks, notifications, variables and secrets, debugging, the command line, Windows/macOS/Linux), a Flow file reference with every key marked required or optional (project and files, steps and jobs, triggers, notify, variables and secrets), the command and daemon reference, a page for each screen of TRUSS Desktop, how a run works, and troubleshooting. The glossary, the architecture and the daemon's HTTP API stay in the repository's `docs/` folder for contributors (specs/032-user-docs).
+
+- `truss init`: set up a project by answering a few questions  
+  `truss init` writes `truss.yaml` and a first flow from a template it suggests from your files (Go, Node.js, Python, Make, a backup, or a plain start), started by hand, on a schedule in plain words or when files change, with a desktop notification on failure if you like. `--yes` takes every suggestion. `truss flows new <name>` adds another flow (specs/031-truss-init).
+
+- Notifications: hear when a run fails, succeeds or recovers  
+  A `notify` block in a flow file sends a desktop notification, posts to a webhook (Slack, Discord, Teams or JSON; the URL can stay in the secret store as `secret:NAME`) or runs a command, `on` failure (the default, missed schedules included), success, always, recovered or changed. The daemon notifies for registered flows; `truss run --notify` for a local run. A notification that fails is logged and never changes the run (specs/030-notifications, ADR 0027).
+
+- Local hooks: start a flow when files change or another flow ends  
+  `on.file` (`paths`, `ignore`, `debounce`) starts a registered flow once files under the paths change and then stay quiet; the run gets `$TRUSS_CHANGED_FILES`, a list of what changed. `on.run` (`flow`, `status`) starts a flow when another flow's run ends as asked. Both act only while the daemon runs and the flow is not paused; their runs have the triggers `file` and `run`. A flow has one hook-started run at a time (more wait and merge into one), loops stop after 10 runs, and a scan stops at 50,000 files and folders; a whole disk, `~` and `..` cannot be watched. `truss flows show` lists them (specs/029-local-hooks, ADR 0026).
+
+- Steps are asked to stop before they are killed  
+  On Linux and macOS a step that TRUSS stops (timeout, cancel, a failure elsewhere, `daemon stop`) gets `SIGTERM` and has `kill_timeout` (default `10s`, at most `1m`, settable per step or flow) to clean up before `SIGKILL`. On Windows a step's processes now end when TRUSS itself ends. A stopped step fails even if it exits `0`. `truss daemon stop --wait` lets runs finish first. A daemon run keeps at most 64 MiB of step output in its log (the summary is always kept), `daemon.log` is set aside at 10 MiB at a start, and a second Ctrl-C during `truss run` kills at once (specs/028-robust-runs, ADR 0024).
+
+- Daemon configuration file  
+  The daemon reads `~/.truss/config.yaml` when it starts: `address`, `max_runs` and `history` (finished runs kept, new). A `TRUSS_DAEMON_*` variable or a flag of `truss daemon start` wins over the file. `truss daemon config [--json]` shows each setting, its value and where it comes from (specs/027-daemon-config).
+
+- Built-in variables, `${NAME}` and a project-wide env  
+  Every run, local or daemon, sets `TRUSS_FLOW`, `TRUSS_STEP`, `TRUSS_JOB`, `TRUSS_ATTEMPT`, `TRUSS_RUN_ID`, `TRUSS_TRIGGER`, `TRUSS_PROJECT_DIR`, `TRUSS_TEMP_DIR` (a folder for one run), `TRUSS_OS` and `TRUSS_ARCH`; a file may not set them. An `env` value, a `dir` or a `workdir` may use `${NAME}` (`$$` is a `$`), and `truss.yaml` may hold an `env` for every flow of the project. A file that held a literal `${` or `$$` in such a value, or set one of these names, must change. `truss flows show <flow> <step>` lists the built-ins; its state `daemon-only` is now `each-run` (specs/026-builtin-variables, ADR 0023).
+
+- Shell completion and a neater command line  
+  `truss completion bash|zsh|fish|powershell` completes commands, subcommands and flow names. A mistyped command gets a suggestion (`did you mean "register"?`); wrong arguments show that command's usage instead of the whole list; advice in an error moves to a `hint:` line; `truss runs -n` is `--limit`; `truss help exit-codes` lists the exit codes. Commands, flags, standard output, JSON and exit codes are unchanged; only standard error of these errors changes (specs/025-cli-tidy, ADR 0022).
+
+### Changed
+
+- One word: flow  
+  TRUSS says "flow" everywhere a user reads it: help, command output and table headers, validation and daemon error messages, run reasons, the daemon log, TRUSS Desktop and the docs. A flow file may call its main block `flow:`; `pipeline:` is still accepted, but not both in one file. `truss runs show last --flow <name>` joins `--pipeline`. Unchanged: the `truss pipelines` command, the API paths and JSON field names, `TRUSS_PIPELINE` and the run log. A script that matches English text must update: `registered 2 pipelines` is now `registered 2 flows`, the `PIPELINE` column of `truss runs` and `truss schedules` is `FLOW`, the `Pipeline` row of `runs show` is `Flow`, and error and reason texts (also in JSON values) say flow (specs/024-flow-vocabulary, ADR 0021).
+
+## [0.2.0] - 2026-11-19
+
+Debug a flow: look at one step and run just that step. Alongside it come a layered command line, a readable run log, flows that follow their files and Desktop corrections.
+
+### Added
+
+- Debug a flow: look at one step and run just that step  
+  `truss flows show <flow> <step>` shows a step's command, the steps before and after it, its settings and a table of the environment it can use: each variable, where it comes from (pipeline, job, step, the secret store, TRUSS, or your shell), whether it is set, and its value. A secret shows `set` or `missing`, never a value; a variable with a token-like name shows `***`; `--values` also shows the values of host variables the command reads. `truss run <flow> --step <id>` runs only that step (add `--with-needs` for the steps it needs), `--from <id>` runs a step and everything that needs it, and `--env NAME=VALUE` sets or replaces a variable for the run, also on a whole run. A debug run prints its log and does not replace the saved `run.log`. `truss flows show <flow>` and the standard output of `truss run <flow>` are unchanged; the words `--step`, `--from`, `--with-needs` and `--env` are now options of `run`, so a file with one of those names needs `./` (specs/023-step-debugging, ADR 0020).
+- A layered command line: ask TRUSS what is going on  
+  New read-only commands answer the questions the CLI could not: `truss status` (project, daemon, flows, latest run), `truss dashboard` (an ASCII dashboard, live on a terminal), `truss project` and `truss projects`, `truss flows` with `show` and `graph` (schedules, environment and secret **names**, steps, the stages a flow runs in), `truss pipelines show`, `truss schedules`, `truss runs show <run-id|last>` (steps, exit codes, a timeline), `truss daemon logs`, `truss env`, and `truss help <command>`. `truss runs` gains `--status`, `--active` and `--limit`, and most commands gain `--json` for scripts. Every command of v0.1.0 keeps its name, output and exit codes. New words are taken only where the old command printed usage; `truss runs show` alone still lists the runs of a pipeline named `show`. The docs gain a page, [Using the command line](docs/cli-guide.md) (specs/022-cli-enrichment, ADR 0019).
+- TRUSS Desktop: toggle between cards and a list on the Flows page  
+  The Flows page can show the flows as cards (as before) or as a list, one row per flow with its state, schedule, next and last run, duration, step graph and actions. A switch beside the filter changes the view, and the choice is kept in the browser. No API change (specs/021-flows-view-toggle).
+
+### Changed
+
+- A failed `truss run` prints how to run only the failed step  
+  After the summary, a failed local `truss run` prints one line on standard error: `to run only this step again: truss run <flow> --step <id>`. Standard output, the run log, the saved `run.log` and the exit code are unchanged. The line is left out as a command when the flow or the step id holds anything but letters, digits and `_ . / : @ + = -` (and `\` on Windows), or starts with `-`, `@` or `=`, because quoting differs between shells (specs/023-step-debugging).
+- The run log has headings, and TRUSS Desktop shows it as cards  
+  The run log has headings so the parts can be told apart. `truss run`, `truss logs`, the saved `run.log` and the daemon's log gain a `==== Setup: the environment the steps run in ====` line before the setup, a `==== Step <id> ====` line before each step (each attempt) and a `==== Summary ====` line before the summary, each timestamped like every line. This changes the log of v0.1.0, whose first line was `setup environment ready`. Nothing else in the log changes; a script that expects the first line to be `setup environment ready` must skip the heading. TRUSS Desktop shows the run's log as cards: the setup (which machine the steps ran on), one card per step and the summary. Cards of steps that went well are closed, the others open, and your choice stays while the log updates. Logs without headings group the same way (specs/020-readable-run-log, ADR 0018).
+- Flows follow their registered file, a new name included  
+  The daemon and TRUSS Desktop follow a registered file when its `pipeline.name` changes: the flow shows the new name, keeps all of its runs, and answers to both names in commands and the API. A registration keeps the name it was registered under for its history, schedules and data. The API adds the optional fields `registered_name` (on a pipeline) and `registered_pipeline` (on a run) while they differ from `name` and `pipeline`; `name` and `pipeline` now carry the name from the file. A name another flow holds, or one chosen with `--name`, is never replaced; a registration made earlier with `--name` follows the file unless it is registered again with `--name`. A file registered again without `--name` is no longer registered twice (and never a name clash), and `GET /pipelines` is sorted by the name shown. Views no longer lag an edit by up to a second (specs/019-flows-follow-their-files, ADR 0017).
+- TRUSS Desktop: the page of registered pipelines is called Flows, and Re-run replaces Run again  
+  The sidebar item, page heading, breadcrumbs and *Jump to…* entry and group that list registered pipelines now say *Flows* (the addresses and the API are unchanged), and the run page's *Run again* button is now *Re-run* (specs/018-desktop-corrections).
+
+### Fixed
+
+- TRUSS Desktop: the memory line stays inside the Resources chart  
+  On a running run's Resources chart the memory line no longer leaves the chart and draws over the panel title. Memory is scaled into the CPU axis and the legend says *mem, scaled* (specs/018-desktop-corrections).
+
+## [0.1.0] - 2026-11-16
+
+The first release: run a pipeline file by hand, or let the daemon run it on a schedule, and watch it from the terminal or TRUSS Desktop, on Linux, macOS and Windows.
+
+### Changed
+
+- Project layout (breaking against earlier development builds; specs/016-project-layout, ADR 0015). `truss.yaml` is now project metadata only: `version`, `project.name` and `project.description`. The project's `truss.yaml` (in the working directory) with `steps` or `jobs` is rejected; a `truss.yaml` in another folder, given by path, runs as any pipeline file. Pipelines are files in `.truss/flows/` (`.yaml` or `.yml`), run by name with `truss run <name>`; `truss run <path>` still runs any file. `pipeline.name` is optional and defaults to the file name. A run's log and data move to `.truss/state/<name>/` (`run.log`, `data/`, `data/cache/`), and TRUSS writes `.truss/.gitignore` so git ignores only that folder. Older `.truss/run.log` and `.truss/data` are ignored. `truss register --all` registers every pipeline in a project. Pipeline files are capped at 1 MiB. A flow registered in a project runs its steps in the project root. The error `prepare data folder` is now `prepare state folder`. After a successful `register --all` (every flow registered, none failed) the CLI prints `registered N pipelines (M with schedules)`, or `registered 1 pipeline (M with schedules)` for one. No summary is printed when a flow failed.
 - License: TRUSS is now released under the Apache License 2.0 (was MIT). Nothing was tagged under MIT. A `NOTICE` file ships in every release archive.
 - Release process: the release check also compares the tag with `truss version` and with TRUSS Desktop's own version (`internal/webui/VERSION`), and accepts only the Keep a Changelog headings. Branches must start with `bugfix/`, `feature/`, `hotfix/`, `release/`, `task/` or `chore/`, and commits must be authored by `afri-bit`; CI and the agent hooks enforce both (ADR 0014, constitution 2.1.0).
 - Queued runs survive a daemon restart. They stay `queued` when the daemon stops and start in request order when it starts again, instead of being cancelled. A queued run whose pipeline can no longer be loaded is closed as `failed`. Runs that were running are cancelled on a graceful stop, or closed as `failed` after a crash, as before.
@@ -25,6 +106,7 @@ Dates below are when the work landed on `main`. No version has been tagged yet, 
 
 ### Added
 
+- **Documentation site.** The docs are now also a website with search, a sidebar and light and dark schemes, and a home page that shows a pipeline being built and run, schedules with a catch-up run, and TRUSS Desktop. It is built from `docs/` by `site/` (Astro and Starlight, pinned; not part of the product). A new *Getting started* page takes you from install to a scheduled pipeline. The brand is amber on graphite, the colours of TRUSS Desktop (specs/017-docs-site, ADR 0016). It is published to GitHub Pages from `main` by CI.
 - **TRUSS Desktop redesign.** Collapsible sidebar, header with breadcrumbs, *Jump to…* and a settings menu, light and dark themes, a Monitor page (health checks, CPU, memory, cores, processes) and a Settings page. The run page shows progress, the running steps, a stage-by-stage step graph with the running step highlighted, and a live log with line numbers, find, wrap and follow. Pipeline cards keep every element in a fixed position (specs/014-desktop-redesign).
 - **Resource figures.** `GET /api/v1/metrics` reports the machine's CPU, per-core load, memory and load average, the daemon's own process, and each running step's processes, with ten minutes of history. Steps carry their process id (`pid`). Linux, macOS and Windows. TRUSS Desktop shows these instead of simulated figures (specs/015-resource-metrics).
 - **`truss desktop --demo`** shows TRUSS Desktop on moving sample data without a daemon, for trying it or reviewing its design. Off by default; Ctrl-C stops it.
@@ -74,4 +156,7 @@ Dates below are when the work landed on `main`. No version has been tagged yet, 
 
 - `truss run` no longer writes through symbolic links a repository can carry in `.truss`. A link planted at `.truss/run.log.tmp` used to receive the run log, overwriting a file outside the folder. A `.truss`, `.truss/data` or `.truss/data/cache` that is a link is now refused before any step starts; before, the run log, data and cache went into the folder the link pointed to (specs/002-local-run-log FR-018).
 
-[Unreleased]: https://github.com/afri-bit/truss/commits/main
+[Unreleased]: https://github.com/afri-bit/truss/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/afri-bit/truss/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/afri-bit/truss/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/afri-bit/truss/releases/tag/v0.1.0

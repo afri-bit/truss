@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -21,6 +22,14 @@ type Option func(*config)
 
 type config struct {
 	loadSecrets func() (map[string]string, error)
+	run         RunInfo
+	killNow     <-chan struct{}
+}
+
+// WithKillNow gives a channel that, once closed, ends every step's
+// kill_timeout at once (a second Ctrl-C, spec 028).
+func WithKillNow(ch <-chan struct{}) Option {
+	return func(c *config) { c.killNow = ch }
 }
 
 // WithSecrets supplies the stored secrets, name to value. load is called once
@@ -84,6 +93,14 @@ func Run(ctx context.Context, p pipeline.Pipeline, dir string, env []string, eve
 		hidden = append(hidden, v)
 	}
 
+	// Built-in variables (spec 026): after the inherited ones, so they win
+	// over a variable of the same name in the caller's environment.
+	tempDir := makeTempDir()
+	if tempDir != "" {
+		defer removeTempDir(tempDir)
+	}
+	env = append(append([]string(nil), env...), runVars(cfg.run, plan.Name, tempDir)...)
+
 	limit := max(plan.Concurrency, 1)
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -123,7 +140,11 @@ func Run(ctx context.Context, p pipeline.Pipeline, dir string, env []string, eve
 	bypass := func(step pipeline.Step) bool { return step.If.AfterFailure() || step.JobIf.AfterFailure() }
 	// holds evaluates a condition against the steps the step needs.
 	holds := func(c *pipeline.Condition, step pipeline.Step) bool {
-		ec := pipeline.EvalContext{Success: true, Env: envLookup(stepEnv(env, step.Env))}
+		stepEnvironment, _, err := resolveStepEnv(env, step, 1)
+		if err != nil {
+			stepEnvironment = stepEnv(env, step.Env)
+		}
+		ec := pipeline.EvalContext{Success: true, Env: envLookup(stepEnvironment)}
 		for _, need := range step.Needs {
 			switch settled[need] {
 			case pipeline.StatusSucceeded:
@@ -281,11 +302,21 @@ func Run(ctx context.Context, p pipeline.Pipeline, dir string, env []string, eve
 				out = stepOutput{id: id, events: events}
 			}
 		}
-		stepEnvironment := withSecrets(stepEnv(env, step.Env), step.Secrets, stored)
 		var proc *executor.Process
-		workDir, err := stepDir(dir, step.Dir)
+		stepEnvironment, stepDir, err := resolveStepEnv(env, step, attempt)
+		var workDir string
 		if err == nil {
-			proc, err = executor.Start(base, executor.Request{Run: step.Run, Dir: workDir, Env: stepEnvironment, Out: out, ErrOut: errOut})
+			stepEnvironment = withSecrets(stepEnvironment, step.Secrets, stored)
+			workDir, err = StepDir(dir, stepDir)
+			if err != nil && stepDir != step.Dir {
+				// Name the dir as written: the expanded one may hold a value
+				// of the environment (spec 026).
+				err = fmt.Errorf("the working directory %s cannot be used: it does not exist or is not a folder", step.Dir)
+			}
+		}
+		if err == nil {
+			proc, err = executor.Start(base, executor.Request{Run: step.Run, Dir: workDir, Env: stepEnvironment, Out: out, ErrOut: errOut,
+				KillTimeout: cmp.Or(step.KillTimeout, executor.DefaultKillTimeout), KillNow: cfg.killNow})
 		}
 		if err != nil {
 			return finish(outcome{slot: slot, attempt: attempt, id: step.ID, res: executor.Result{Err: err}})
@@ -306,6 +337,8 @@ func Run(ctx context.Context, p pipeline.Pipeline, dir string, env []string, eve
 			}
 			o := outcome{slot: slot, attempt: attempt, id: step.ID, res: res}
 			if res.Stopped && base.Err() == nil && errors.Is(waitCtx.Err(), context.DeadlineExceeded) {
+				// A step that handled the stop and exited 0 still ran out of
+				// time: the timeout fails it whatever its exit (spec 028).
 				// The step's own limit ended it, not a failure elsewhere.
 				o.res.Stopped = false
 				o.res.ExitCode = nil
@@ -389,17 +422,17 @@ func Run(ctx context.Context, p pipeline.Pipeline, dir string, env []string, eve
 	return run, nil
 }
 
-// stepDir resolves a step's working directory against the run directory.
+// StepDir resolves a step's working directory against the run directory.
 // A relative path is joined to runDir. On Windows a path with a drive letter
 // must be absolute, and one that starts with a separator but no drive letter
 // is taken from the drive of runDir; "C:tmp" depends on a per-drive current
 // directory, so it is refused.
-func stepDir(runDir, dir string) (string, error) {
+func StepDir(runDir, dir string) (string, error) {
 	switch {
 	case dir == "":
 		return runDir, nil
 	case filepath.IsAbs(dir):
-		return dir, nil
+		return filepath.Clean(dir), nil
 	case filepath.VolumeName(dir) != "":
 		return "", fmt.Errorf("working directory %q: a path with a drive letter must be absolute", dir)
 	case dir[0] == '\\' || dir[0] == '/':
@@ -485,7 +518,9 @@ func stepResult(id string, res executor.Result, hidden []string) pipeline.StepRu
 		step.Error = res.Err.Error()
 		return step
 	}
-	if res.ExitCode == nil || *res.ExitCode != 0 {
+	// A step TRUSS stopped did not finish its work, whatever it exited with
+	// after the stop (spec 028): it is failed, so failure() conditions hold.
+	if res.ExitCode == nil || *res.ExitCode != 0 || res.Stopped {
 		step.Status = pipeline.StatusFailed
 	}
 	return step
