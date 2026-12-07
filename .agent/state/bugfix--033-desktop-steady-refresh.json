@@ -4,15 +4,17 @@
   "tier": 1,
   "branch": "bugfix/033-desktop-steady-refresh",
   "status": "in_progress",
-  "step": "implemented, verify pass; review next",
+  "step": "review findings fixed; delta review next",
   "steps_done": [],
   "requirements": [],
-  "specs": [],
+  "specs": [
+    "specs/033-desktop-steady-refresh"
+  ],
   "owner_agent": "orchestrator",
   "blockers": [],
   "open_questions": [],
   "next_actions": [],
   "pr": null,
   "created": "2026-12-07T23:25:37Z",
-  "updated": "2026-12-07T23:40:08Z"
+  "updated": "2026-12-07T23:49:49Z"
 }
