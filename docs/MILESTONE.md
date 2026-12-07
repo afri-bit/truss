@@ -91,10 +91,10 @@ roadmap below.
 
 ## v0.3.0: set it and forget it
 
-v0.3.0 was tagged on 2026-12-01. It makes TRUSS something you can leave running: it runs your
-flows reliably, starts them on a schedule or when files change, tells you how they went, speaks one vocabulary, and has
-documentation a new user can follow without reading everything. Scope agreed with the maintainer
-on 2026-11-25.
+v0.3.0 was tagged on 2026-12-01. It makes TRUSS something you can leave running: it runs your flows
+reliably, starts them on a schedule or when files change, tells you how they went, speaks one
+vocabulary, and has documentation a new user can follow without reading everything. Scope agreed
+with the maintainer on 2026-11-25.
 
 ### In this release
 
@@ -145,10 +145,10 @@ Scope agreed with the maintainer on 2026-12-07. Spec numbers are given when each
 | A steady Desktop | A refresh no longer rebuilds the page: selected text, scroll inside panels and open sections stay. Only what changed is repainted; nothing is repainted while text is selected. Today every refresh (1.5 s by default) rebuilds the view, so selected text is lost and parts of the page jump | `desktop-steady-refresh` | 1 (bug) | Planned |
 | The flow file at hand | A flow's page shows its file: the path as a link, the content read-only with line numbers, "Copy path", and "Open in editor" (VS Code link, or the system's default app). The daemon shows only files that are registered | `open-flow-file` | 2 (daemon API) | Planned |
 | A clean daemon API | The API the CLI, Desktop and a coming VS Code extension share: `flows` paths beside `pipelines` (revisits decision 0021; new ADR), an event stream so clients stop polling, one error shape with codes, a machine-readable description (OpenAPI), and a written compatibility promise for `/api/v1`. Desktop moves to the event stream | `daemon-api-v1` | 2 | Planned |
-| A tray icon | `truss tray`: an icon that shows whether the daemon runs and how the last runs went, a menu to open Desktop, run or pause a flow and start or stop the daemon, and the notifications that `notify:` declares, like Docker Desktop. A separate process, client of the daemon API; started at login when a desktop session exists. See Decisions | `tray-icon` | 2 (new dependency) | Planned |
+| A tray icon | `truss tray`: an icon that shows whether the daemon runs and how the last runs went, a menu to open Desktop, run or pause a flow and start or stop the daemon, and the notifications that `notify:` declares, like Docker Desktop. A separate process (its command or binary name follows its ADR), client of the daemon API; started at login when a desktop session exists. See Decisions | `tray-icon` | 2 (new dependency) | Planned |
 | A shell per step | `shell: bash \| sh \| pwsh \| powershell \| cmd` on a step, a job or the flow, so one flow can mix shells and says which shell each step needs. A shell that is not installed fails the step with a clear error before it starts | `shell-per-step` | 2 (execution) | Planned |
 | Data between steps | A step writes `NAME=value` to `$TRUSS_OUTPUT`; steps and jobs that `needs` it see the value | `step-outputs` | 2 (schema, run log) | Planned |
-| Packaging | Homebrew, Scoop, a tested `go install`, an install script with checksums; release builds for each OS, macOS on a macOS runner because of the tray | `packaging` | 2 (releases) | Planned |
+| Packaging | Homebrew, Scoop, a tested `go install`, an install script with checksums; release builds for each OS; the macOS build setup follows the tray ADR (see Decisions) | `packaging` | 2 (releases) | Planned |
 | CI integration | Keep GitHub Actions or Jenkins and call `truss run`: secrets from the environment, a `setup-truss` action, log groups, `--job`, JUnit and JSON results | `ci-integration` | 2 (CLI output) | Planned |
 | SDK: design and prototype | How a program defines a flow and runs its steps through an SDK: what the SDK is (a client of the daemon API, a generator of flow files, or a runner of steps written as functions), which language first, and how its steps meet `needs`, outputs and the run log. An ADR and a working prototype; no released SDK | `sdk-design` | 2 (design) | Planned |
 | Containers: design and prototype | How one flow runs some steps on the host and some in a container and comes back: `runner: docker` per step through the docker CLI, the project folder mounted as the workspace, variables and step outputs carried across, file ownership and paths on each OS, cancellation by container name. An ADR and a working prototype; no released `runner` key | `container-steps-design` | 2 (design) | Planned |
