@@ -4,18 +4,24 @@
   "tier": 1,
   "branch": "feature/truss-amber",
   "status": "in_progress",
-  "step": "implemented; verify and review next",
-  "steps_done": [],
-  "requirements": [
-    "specs/017-docs-site/spec.md (FR-003",
-    "amendment 2026-12-07); docs/decisions/0028-truss-amber-on-warm-stone.md"
+  "step": "review findings fixed; delta review next",
+  "steps_done": [
+    "implement",
+    "verify",
+    "review"
   ],
-  "specs": [],
+  "requirements": [
+    "specs/017-docs-site/spec.md (FR-003, amendment 2026-12-07)",
+    "docs/decisions/0028-truss-amber-on-warm-stone.md"
+  ],
+  "specs": [
+    "specs/017-docs-site"
+  ],
   "owner_agent": "orchestrator",
   "blockers": [],
   "open_questions": [],
   "next_actions": [],
   "pr": null,
   "created": "2026-12-07T16:35:48Z",
-  "updated": "2026-12-07T16:35:48Z"
+  "updated": "2026-12-07T16:43:57Z"
 }

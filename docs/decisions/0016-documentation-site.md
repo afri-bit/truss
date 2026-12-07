@@ -1,6 +1,6 @@
 # 0016. Documentation site
 
-- Status: Accepted
+- Status: Accepted; the palette is superseded by [ADR 0028](0028-truss-amber-on-warm-stone.md)
 - Date: 2026-11-16
 
 ## Context
@@ -27,7 +27,7 @@ into blocks the page draws. It also copies the logo, the images and TRUSS Deskto
 (SIL OFL 1.1) from the repository. Everything it writes is ignored by git. In CI, a link to a file
 that does not exist fails the build (`SYNC_STRICT=1`).
 
-The brand is amber on graphite (since 2026-12-07 TRUSS Amber on warm stone, [ADR 0028](0028-truss-amber-on-warm-stone.md)), the colours of TRUSS Desktop and the logo (`src/styles/tokens.css`,
+The brand is amber on graphite, the colours of TRUSS Desktop and the logo (`src/styles/tokens.css`,
 `brand.css`), set in IBM Plex. It replaces Starlight's default theme. Starlight's purple, used for
 tips, is remapped so that no violet appears. Dark is the default. The docs also follow the light
 scheme.
