@@ -100,11 +100,11 @@ with the maintainer on 2026-11-25.
 
 | Capability | What it means | Spec | State |
 |---|---|---|---|
-| One vocabulary | "Flow" is the user-facing word everywhere: the file key `flow:` (`pipeline:` still accepted), CLI help and output, Desktop, docs. `truss pipelines` stays as an alias of `truss flows`; the API paths stay | `024-flow-vocabulary` | Implemented |
+| One vocabulary | "Flow" is the user-facing word everywhere: the file key `flow:` (`pipeline:` still accepted), CLI help and output, Desktop, docs. `truss pipelines` keeps its name (it lists the flows the daemon has registered; `truss flows` lists the project's); the API paths stay | `024-flow-vocabulary` | Implemented |
 | A neat command line | The commands keep their names; they gain the same flags everywhere (`--json`, `-f`, `-n`, `-q`, `--no-color`, `NO_COLOR`), one error format with a hint, "did you mean", grouped help, shell completion and a documented exit-code table | `025-cli-tidy` | Implemented |
 | Built-in variables | `TRUSS_PROJECT_DIR`, `TRUSS_FLOW`, `TRUSS_JOB`, `TRUSS_STEP`, `TRUSS_ATTEMPT`, `TRUSS_RUN_ID`, `TRUSS_TRIGGER`, `TRUSS_TEMP_DIR`, `TRUSS_OS`, `TRUSS_ARCH` in every run, local or daemon; `TRUSS_*` names are reserved; `${NAME}` expands environment variables in `dir`, `workdir` and `env` values; a project-wide `env` in `truss.yaml` | `026-builtin-variables` | Implemented |
 | Daemon configuration | `~/.truss/config.yaml` (address, max runs, history retention, timeouts, log size, notification defaults); flag over environment over file over default; `truss daemon config` shows each value and its source | `027-daemon-config` | Implemented |
-| Robust runs | A step is asked to stop before it is killed (`kill_timeout`); no step outlives a crashed daemon; `daemon stop --wait`; crash-safe state; one daemon per TRUSS home; bounded log and history size | `028-robust-runs` | Implemented |
+| Robust runs | A step is asked to stop before it is killed (`kill_timeout`); no step outlives a crashed daemon; `daemon stop --wait`; crash-safe state; one daemon per TRUSS home; bounded log and history size | `028-robust-runs` | Implemented (part; see the spec's "Not done") |
 | Local hooks | `on.file` starts a flow when files or folders change (polling, debounced); `on.run` starts a flow when another flow ends; both run in the daemon only | `029-local-hooks` | Implemented |
 | Notifications | `notify:` on failure, success, recovery or change, as a desktop notification, a webhook (Slack, Discord, Teams, generic) or a command | `030-notifications` | Implemented |
 | `truss init` | A wizard that writes `truss.yaml` and a first flow from a template, with a schedule, a hook or notifications; `--yes` for scripts | `031-truss-init` | Implemented |
@@ -141,7 +141,7 @@ Scope agreed with the maintainer on 2026-12-07. Spec numbers are given when each
 
 | Capability | What it means | Spec | Tier | State |
 |---|---|---|---|---|
-| Desktop colours | A new colour design for TRUSS Desktop | `desktop-colours` | 1 | In progress |
+| Desktop colours | TRUSS Amber on warm stone: a new palette and logo colour for Desktop and the docs site (merged in #38) | `017-docs-site` (amendment of 2026-12-07), ADR 0028 | 1 | Implemented |
 | A steady Desktop | A refresh no longer rebuilds the page: selected text, scroll inside panels and open sections stay. Only what changed is repainted; nothing is repainted while text is selected. Today every refresh (1.5 s by default) rebuilds the view, so selected text is lost and parts of the page jump | `desktop-steady-refresh` | 1 (bug) | Planned |
 | The flow file at hand | A flow's page shows its file: the path as a link, the content read-only with line numbers, "Copy path", and "Open in editor" (VS Code link, or the system's default app). The daemon shows only files that are registered | `open-flow-file` | 2 (daemon API) | Planned |
 | A clean daemon API | The API the CLI, Desktop and a coming VS Code extension share: `flows` paths beside `pipelines` (revisits decision 0021; new ADR), an event stream so clients stop polling, one error shape with codes, a machine-readable description (OpenAPI), and a written compatibility promise for `/api/v1`. Desktop moves to the event stream | `daemon-api-v1` | 2 | Planned |
@@ -157,7 +157,7 @@ The VS Code extension itself is not part of this release; v0.4.0 makes the API r
 
 ### Order
 
-1. A steady Desktop (bug), Desktop colours, the flow file at hand.
+1. A steady Desktop (bug), the flow file at hand (Desktop colours is done).
 2. A clean daemon API, a shell per step, data between steps.
 3. The tray icon, packaging, CI integration.
 4. The two designs and prototypes, alongside: the container design builds on the shell per step
@@ -211,7 +211,8 @@ the spec is written. Before the first line of code, read the row, the decisions 
   014 and 018. Start from a browser test that selects text and waits for two refreshes. Settle:
   repaint by diff or by skipping unchanged data. The event stream of the API item replaces the
   polling later; do not wait for it.
-- **Desktop colours.** Being written in another session; do not start it again.
+- **Desktop colours.** Done (TRUSS Amber, ADR 0028). New Desktop work uses its tokens in
+  `internal/webui/assets/style.css`.
 - **The flow file at hand.** Decision 0010, `docs/daemon-api.md`, the Desktop flow page. Settle:
   how the content is served (a new endpoint for registered files only, a size limit), the
   `vscode://file/` link on each OS, and whether "open with the default app" is in (it needs its

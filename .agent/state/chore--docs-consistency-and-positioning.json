@@ -1,0 +1,18 @@
+{
+  "work_id": "chore--docs-consistency-and-positioning",
+  "title": "Docs consistency and positioning (why TRUSS)",
+  "tier": 0,
+  "branch": "chore/docs-consistency-and-positioning",
+  "status": "in_review",
+  "step": "reviewed (reviewer, spec-reviewer); findings fixed; PR next",
+  "steps_done": [],
+  "requirements": [],
+  "specs": [],
+  "owner_agent": "orchestrator",
+  "blockers": [],
+  "open_questions": [],
+  "next_actions": [],
+  "pr": null,
+  "created": "2026-12-07T16:37:28Z",
+  "updated": "2026-12-07T16:37:28Z"
+}

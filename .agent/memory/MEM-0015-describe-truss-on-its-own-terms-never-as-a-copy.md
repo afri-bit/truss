@@ -31,5 +31,5 @@ and ties its description to another product's.
   Jenkins as a CI that calls `truss run`.
 - Quoting the maintainer's original request in a historical record (a spec's Input line, an
   ADR's Context) is fine; do not rewrite history.
-- Known leftovers (2026-12-07): `README.md` lines about "a daemon, like Docker's" and "like
-  Jenkins or Docker's engine".
+- `README.md` was brought in line on 2026-12-07 (f50fc3b); `docs/compare.md` is the one page
+  where other tools are named on purpose: when to use TRUSS and when something else.

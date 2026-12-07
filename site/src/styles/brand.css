@@ -1,5 +1,5 @@
-/* The docs use Starlight's own design and layout, in the TRUSS colours: amber on graphite.
-   Dark: Desktop's graphite and amber (tokens.css). Light: Starlight's own light greys, with the
+/* The docs use Starlight's own design and layout, in the TRUSS colours: TRUSS Amber on warm stone.
+   Dark: Desktop's warm stone and amber (tokens.css). Light: Starlight's own light greys, with the
    amber accent. No violet anywhere: Starlight's purple (used by tips) becomes teal, its blue the
    run blue. */
 @import './tokens.css';
@@ -11,12 +11,12 @@
   --sl-hue-purple: 178;
   --sl-hue-blue: 214;
 
-  /* Starlight's greys, dark scheme: Desktop's graphite ramp. */
+  /* Starlight's greys, dark scheme: Desktop's warm stone ramp. */
   --sl-color-white: var(--tr-ink);
   --sl-color-gray-1: var(--tr-text);
   --sl-color-gray-2: var(--tr-text-2);
   --sl-color-gray-3: var(--tr-text-3);
-  --sl-color-gray-4: #4a535f;
+  --sl-color-gray-4: #4d4943;
   --sl-color-gray-5: var(--tr-line);
   --sl-color-gray-6: var(--tr-surface);
   --sl-color-black: var(--tr-bg);
@@ -31,14 +31,14 @@
   --sl-color-hairline: var(--tr-line);
   --sl-color-hairline-light: var(--tr-line-2);
   --sl-color-hairline-shade: var(--tr-bg);
-  --sl-color-backdrop-overlay: rgba(6, 8, 11, 0.7);
+  --sl-color-backdrop-overlay: rgba(8, 7, 6, 0.7);
 }
 
 /* Light: Starlight's own greys, with an amber accent. Text on the accent is white (5:1 or more). */
 :root[data-theme='light'] {
-  --sl-color-accent-low: hsl(40, 100%, 91%);
-  --sl-color-accent: hsl(30, 92%, 38%);
-  --sl-color-accent-high: hsl(26, 91%, 33%);
+  --sl-color-accent-low: #fdf2dc;
+  --sl-color-accent: #a85a00;
+  --sl-color-accent-high: #8a4a00;
 }
 
 /* Starlight pushes the content against the table of contents and gives the spare width to the

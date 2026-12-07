@@ -31,7 +31,7 @@ for (const scheme of ["light", "dark"]) {
       await page.waitForTimeout(300);
     }
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    assert.equal(bg, scheme === "dark" ? "rgb(12, 14, 18)" : "rgb(243, 244, 246)");
+    assert.equal(bg, scheme === "dark" ? "rgb(11, 10, 9)" : "rgb(246, 245, 243)");
     assert.deepEqual(page.problems, []);
     await page.context().close();
   });

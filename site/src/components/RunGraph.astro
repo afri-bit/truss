@@ -8,7 +8,7 @@ import { STEPS, edges, nodePos, stages, duration } from '../lib/run';
   class="graph"
   viewBox="0 0 640 262"
   role="img"
-  aria-label="Workflow of the release pipeline in three stages. lint/vet, test/unit and docs/build run side by side, then release/build, then release/publish. Every step succeeds."
+  aria-label="Workflow of the release flow in three stages. lint/vet, test/unit and docs/build run side by side, then release/build, then release/publish. Every step succeeds."
 >
   {stages.map((s) => <text class="stage" x={s.x} y="14">{s.label}</text>)}
   {
