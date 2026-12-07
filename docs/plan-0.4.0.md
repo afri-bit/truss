@@ -17,6 +17,11 @@ this file when the release is tagged.
 4. **Alongside, from wave 2:** row 8 (SDK and container designs). The container design waits
    for 4 and 5 to be merged, or at least specified.
 
+This order differs from the milestone's "Order" (which stays the release order of record): row 4
+and 3a start early because they touch no file that rows 1 and 2 touch, and row 2 waits for row 1
+because both edit `app.js`. CI integration (`--job`) has no dependency on the tray or packaging.
+The maintainer may reject the reordering; nothing in it changes scope.
+
 Rows that must not run in parallel on the same files: 1 and 2 (`app.js`), 3a and 2 (`server.go`
 routes), 3d and 6 (Desktop and tray both consume the stream). Stacked branches merge, never
 rebase (MEM-0014).
@@ -28,14 +33,23 @@ rebase (MEM-0014).
 | 6 | Which systray library (new third-party dependency), and one binary with cgo on macOS or a separate tray binary (decision 0013) | Tray code, packaging |
 | 2 | Is "open with the default app" in v0.4.0 or only the `vscode://` link and "Copy path"? Recommendation: ADR written, feature behind the ADR, decided at its review | Part 2b |
 | 7 | Anything that publishes, signs or costs money (Homebrew tap, Scoop bucket, macOS signing, install-script hosting) | Packaging PRs that publish |
+| 3 | Does the OpenAPI test need a validator library (new dependency)? | 3c |
+| 8 | Does the SDK prototype's first language bring a new toolchain or dependency? | SDK prototype |
 | 7 | Does `setup-truss` live in this repository or in its own | CI integration |
 | All | Spec and ADR numbers below are reserved by order; check `specs/` and `docs/decisions/` again when each is written | none |
 
 ## Rows
 
-Spec numbers continue from `032`. ADR numbers continue from `0028`. Tier 2 rows need
-`security-reviewer` and `portability-reviewer` in `/review` where marked; every PR gets the
-general `reviewer` and `spec-reviewer`.
+Spec numbers continue from `032`; ADR numbers from `0028`, taken when each ADR is written.
+
+**Deviations from the milestone's "one row, one branch, one PR".** Most rows are cut into several
+PRs to stay near 400 changed lines. The first PR of a row is on `<type>/<NNN-name>`; later PRs are
+on `<type>/<NNN-name>-<part>` stacked on it (merge, never rebase, MEM-0014), and each sets
+`SPECIFY_FEATURE_DIRECTORY=specs/<NNN-name>`. Every PR gets `reviewer` and `spec-reviewer`. Tier 2
+PRs get `security-reviewer` and `portability-reviewer` as CLAUDE.md says; a PR that touches
+neither process execution nor paths nor secrets (an ADR-only or Desktop-only PR) says in its
+description why one was skipped. Contract, execution-safety and dependency decisions (rows 4 and
+6) also use `/consult` before the ADR.
 
 ### 1. A steady Desktop
 
@@ -49,36 +63,38 @@ general `reviewer` and `spec-reviewer`.
   1. Browser test in `tests/ui/` first: select text in a panel, scroll a panel, wait two ticks,
      assert the selection, scroll and open sections are unchanged. Then the fix.
 - Reviewers: reviewer, spec-reviewer.
-- Decided: skip the repaint when the loaded data is unchanged, and never repaint `main` while a
-  non-empty selection lies inside it. The event stream of row 3 replaces polling later; not waited
-  for.
-- Open (settle in the spec, no maintainer needed): skipping leaves relative times ("2 m ago",
+- Decided (milestone): nothing is repainted while text is selected, in `main`, the breadcrumbs
+  or the sidebar. The event stream of row 3 replaces polling later; not waited for.
+- Open (settle in the spec, no maintainer needed): repaint by diff or by skipping unchanged data
+  (recommendation: skip when the loaded data is unchanged, the simpler one). Skipping leaves relative times ("2 m ago",
   "up 5 m") stale, so they are updated in place. Beware MEM-0012 (a flaky Enter-to-register test
   on a `route()` race): do not loosen it; the new guard must keep forced repaints (`route(true)`).
 
 ### 2. The flow file at hand
 
-- Branch `feature/034-open-flow-file`, tier 2, spec `034-open-flow-file`, ADR 0029 (reads a
-  registered file; extends 0010; "open with the default app").
+- Branch `feature/034-open-flow-file`, tier 2, spec `034-open-flow-file`, two ADRs as the
+  milestone says: one for reading a registered file (extends 0010), one for "open with the
+  default app" (constitution V).
 - Depends on: 1 merged (`app.js`). Uses the error shape of 3a if merged; if not, it follows the
   current `{"error": "..."}` and 3a adapts it.
 - PRs:
-  - 2a ADR and spec, daemon endpoint to read a registered flow file (size limit, registered
+  - 2a ADR (read a file) and spec, daemon endpoint to read a registered flow file (size limit, registered
     files only, no path in the request) with tests (~300 lines).
   - 2b Desktop flow page: path link, read-only content with line numbers, "Copy path",
     `vscode://file/` link; browser tests (~300 lines).
-  - 2c "Open with the default app" (daemon starts the OS opener for a registered file only; no
-    command from the request), only if the maintainer says yes; separate PR so it can be dropped.
-- Reviewers: 2a and 2c add `security-reviewer`; 2c adds `portability-reviewer` (`open`,
-  `xdg-open`, `start`).
+  - 2c its own ADR and "Open with the default app" (daemon starts the OS opener for a registered
+    file only; no command from the request), only if the maintainer says yes; separate PR and
+    ADR so it can be dropped without leaving a half-applicable decision.
+- Reviewers: 2a and 2c add `security-reviewer`; 2a and 2c add `portability-reviewer` (paths;
+  `open`, `xdg-open`, `start`). 2b is Desktop only; it states why they are skipped.
 - Decided: the daemon shows only registered files; `vscode://` needs nothing from the daemon.
-- Open: size limit, `vscode://file/` form on Windows paths, whether 2c is in.
+- Open: size limit, `vscode://file/` form on Windows paths, whether 2c is in (the milestone
+  leaves it to the row; the plan asks the maintainer because it is a principle V boundary).
 
 ### 3. A clean daemon API
 
-- Branch per PR `feature/035-daemon-api-v1` (3a), then `feature/035-api-events`,
-  `feature/035-api-openapi`, `feature/035-desktop-events`; one spec `035-daemon-api-v1`; ADR 0030
-  (revisits 0021: `/flows` next to `/pipelines`; also the event stream and error codes).
+- Branches `feature/035-daemon-api-v1` (3a), then `-events`, `-openapi`, `-desktop-events`
+  suffixes (3b-3d); one spec `035-daemon-api-v1`; one ADR (revisits 0021: `/flows` next to `/pipelines`; also the event stream and error codes).
 - Depends on: nothing for 3a. 3d waits for 3b. Tray (6) and the VS Code extension wait for 3b.
 - PRs:
   - 3a ADR, spec, one error shape with codes, `flows` paths beside `pipelines` (old paths keep
@@ -89,16 +105,17 @@ general `reviewer` and `spec-reviewer`.
     compatibility promise in `docs/daemon-api.md` (~300 lines).
   - 3d Desktop moves from polling to the stream, polling stays as the fallback when the stream
     is down (~250 lines; browser tests).
-- Reviewers: security-reviewer on 3a and 3b (auth on the stream, Host check, resource limits);
-  portability-reviewer not needed (no process or path work).
-- Decided: server-sent events are the likely choice (one way, no dependency); old paths and
-  fields stay (0021 point 3).
-- Open: the error code list, event names and payloads, where the OpenAPI file lives, whether
+- Reviewers: security-reviewer on all four (auth on the stream, Host check, resource limits);
+  portability-reviewer on 3b (long-lived connections on Windows) and 3c; 3d is Desktop only and
+  says why one is skipped.
+- Decided: old paths and fields stay (0021 point 3).
+- Likely, settled in the ADR: server-sent events (one way, no dependency).
+- Open: whether the OpenAPI test needs a validator library (ask first), the error code list, event names and payloads, where the OpenAPI file lives, whether
   `{"error": "..."}` keeps its `error` field beside the new `code`. Compatibility note required.
 
 ### 4. A shell per step
 
-- Branch `feature/036-shell-per-step`, tier 2, spec `036-shell-per-step`, small ADR 0031 (new
+- Branch `feature/036-shell-per-step`, tier 2, spec `036-shell-per-step`, small ADR (new
   schema key and how a command is handed to each shell).
 - Depends on: nothing. Builds on `Shell()` and `ShellCommand()` in
   `internal/executor/host.go` and the merged Windows `cmd` quoting fix (f33b360).
@@ -112,13 +129,14 @@ general `reviewer` and `spec-reviewer`.
     `powershell -Command`, `cmd /S /C`), exit codes, missing-shell error before the step starts,
     Linux and Windows tests, end-to-end script addition (~350 lines).
 - Reviewers: security-reviewer and portability-reviewer on both.
-- Decided: an absent `shell` keeps today's behaviour byte for byte (`/bin/sh -c`, `cmd /c`).
-- Open: exact quoting and exit-code mapping per shell; how the run log header records the shell
+- Decided: an absent `shell` keeps today's behaviour: `/bin/sh -c`; on Windows `%COMSPEC%` (else
+  `cmd.exe`) with `/s /c "<run>"` as built by the quoting fix (`tree_windows.go`).
+- Open: whether `shell: cmd` honours `COMSPEC`, exact quoting and exit-code mapping per shell; how the run log header records the shell
   per step.
 
 ### 5. Data between steps
 
-- Branch `feature/037-step-outputs`, tier 2, spec `037-step-outputs`, ADR 0032 (schema and run
+- Branch `feature/037-step-outputs`, tier 2, spec `037-step-outputs`, an ADR (schema and run
   log format).
 - Depends on: not on 4. Uses decision 0023 (`${NAME}`) and spec 026.
 - PRs:
@@ -134,7 +152,7 @@ general `reviewer` and `spec-reviewer`.
 
 ### 6. A tray icon
 
-- Branch `feature/038-tray-icon`, tier 2, spec `038-tray-icon`, ADR 0033 (amends 0027 point 2;
+- Branch `feature/038-tray-icon`, tier 2, spec `038-tray-icon`, an ADR (amends 0027 point 2;
   settles cgo against 0013 and the library).
 - Depends on: 3b. **Ask the maintainer before adding the dependency.**
 - PRs:
@@ -147,22 +165,24 @@ general `reviewer` and `spec-reviewer`.
   - 6d notifications through the tray: daemon hands a notification to a connected tray, with
     no double delivery (~300 lines).
 - Reviewers: security-reviewer and portability-reviewer on all four.
-- Decided: the tray is its own process, talks to the daemon over the API, and `--no-open` or
-  `--demo` start nothing extra (milestone Decisions).
+- Decided (milestone): `--no-open` and `--demo` start no tray, `--no-tray` skips it, the tray
+  outlives the command and starts only if not running. Proposed, confirmed in the ADR: the tray
+  is its own process talking to the daemon API; notifications go through it with the OS tools as
+  fallback and a click opens the run.
 - Open: library, one binary with cgo versus separate tray binary, how the daemon knows the tray
   took a notification, an "every failure" setting.
 
 ### 7. Packaging and CI integration
 
-- Packaging: branch `feature/039-packaging`, spec `039-packaging`, ADR 0034 only if the install
+- Packaging (tier 2): branch `feature/039-packaging`, spec `039-packaging`, an ADR only if the install
   script or release layout is a contract. Depends on 6a's binary choice. PRs: 7a release builds
-  and checksums (`release.yml`, decision 0014); 7b install script and a tested `go install`;
-  7c Homebrew and Scoop manifests. Anything that publishes or signs: ask the maintainer. Reviewers:
+  and checksums (`release.yml`, decision 0014; ~300 lines); 7b install script and a tested `go install` (~300 lines);
+  7c Homebrew and Scoop manifests (~200 lines). Anything that publishes or signs: ask the maintainer. Reviewers:
   devops-engineer writes, security-reviewer (supply chain) and portability-reviewer review.
-- CI integration: branch `feature/040-ci-integration`, spec `040-ci-integration`, ADR 0035
+- CI integration (tier 2): branch `feature/040-ci-integration`, spec `040-ci-integration`, an ADR
   (CLI output: log groups, result files). Independent of the rest after wave 1. PRs: 7d `--job`
-  (~250 lines); 7e log-group markers and secrets from the environment; 7f JUnit and JSON result
-  files (~350 lines); 7g `setup-truss` action (location open). Reviewers: security-reviewer,
+  (~250 lines); 7e log-group markers and secrets from the environment (~250 lines); 7f JUnit and JSON result
+  files (~350 lines); 7g `setup-truss` action (location open; ~200 lines). Reviewers: security-reviewer,
   portability-reviewer.
 - Open: markers per CI provider, result file schema, `setup-truss` repository.
 
@@ -170,14 +190,13 @@ general `reviewer` and `spec-reviewer`.
 
 - Branches: `task/041-sdk-design` and `task/042-container-steps-design` for the design PRs, and
   `task/sdk-prototype` and `task/container-steps-prototype` for the prototypes. Specs folders
-  `041-sdk-design` and `042-container-steps-design` each hold a `design.md`; ADRs 0036 and
-  0037, Proposed. Tier 2.
+  `041-sdk-design` and `042-container-steps-design` each hold a `design.md`; one ADR each, Proposed. Tier 2.
 - PRs per design: one PR with the ADR and design note, merged to `main` (~300 lines); one
   **draft** PR with the prototype that is not merged in v0.4.0 and is marked so at the top.
 - Depends on: SDK on 3 (it is a client of the daemon API or writes flow files); containers on 4
   and 5.
-- Reviewers: architect writes the ADRs; security-reviewer on the container design (a program
-  starting containers on the host).
+- Reviewers: architect writes the ADRs; security-reviewer and portability-reviewer on the container design (a program starting
+  containers on the host; file ownership and paths on each OS).
 - Decided: the prototype promises no compatibility and is not on the docs site.
 - Open: SDK shape (client, generator, step runner) and first language; container image choice,
   file ownership on each OS.
@@ -188,5 +207,6 @@ Desktop colours (TRUSS Amber, ADR 0028, merged in #38).
 
 ## Not in this plan
 
-The VS Code extension, a released SDK or `runner: docker`, remote workers, a packaged Desktop
-window, a daemon beyond localhost, the MCP server (milestone, "Not in v0.4.0").
+The VS Code extension, a released SDK, a released `runner: docker`, remote workers, a packaged
+Desktop window, a daemon beyond localhost, the MCP server and approval gates, email notifications
+(milestone, "Not in v0.4.0").
