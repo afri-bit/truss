@@ -1061,6 +1061,12 @@ p code,
   }
 }
 
+/* ---------- where it fits ---------- */
+.fit__limits {
+  max-width: 62ch;
+  color: var(--tr-text-2);
+}
+
 /* ---------- schedules ---------- */
 .sec > .wrap.schedule__in {
   display: grid;

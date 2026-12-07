@@ -16,7 +16,7 @@ export default defineConfig({
     starlight({
       title: 'TRUSS',
       description:
-        'TRUSS runs pipelines on your own machine: a command line, a local daemon with scheduling, and TRUSS Desktop.',
+        'TRUSS runs your flows on your own machine: by hand, on a schedule or when files change, with a history, a command line, a local daemon and TRUSS Desktop.',
       logo: { src: './src/assets/logo.svg', alt: 'TRUSS' },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/afri-bit/truss' }],
@@ -40,7 +40,7 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Start here',
-          items: [{ slug: 'docs/overview' }, { slug: 'docs/install' }, { slug: 'docs/getting-started' }],
+          items: [{ slug: 'docs/overview' }, { slug: 'docs/compare' }, { slug: 'docs/install' }, { slug: 'docs/getting-started' }],
         },
         {
           label: 'Guides',

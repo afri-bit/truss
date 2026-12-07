@@ -28,6 +28,7 @@ if (!/^[A-Za-z0-9._/-]+$/.test(BRANCH)) throw new Error(`sync: TRUSS_DOCS_BRANCH
 // The pages of the site, in sidebar order (astro.config.mjs lists the same slugs).
 const pages = [
   { file: 'overview.md', slug: 'overview', title: 'What TRUSS is' },
+  { file: 'compare.md', slug: 'compare', title: 'TRUSS and other tools' },
   { file: 'install.md', slug: 'install', title: 'Install' },
   { file: 'getting-started.md', slug: 'getting-started', title: 'Quick start' },
   { file: 'guide-schedules.md', slug: 'guide-schedules', title: 'Run a flow on a schedule' },
