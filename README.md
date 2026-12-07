@@ -90,9 +90,9 @@ The full comparison, with when to pick each tool, is in [TRUSS and other tools](
 - **Local first.** `truss run` executes a flow right where you are. No server, no account, no push.
 - **A start in one command.** `truss init` asks a few questions and writes a project and a first flow.
 - **Jobs and dependencies.** Group steps into jobs, let steps and jobs wait for each other, run independent work in parallel.
-- **A daemon, like Docker's.** `truss daemon start` gives you a queue, a history and one API for every client.
+- **A built-in daemon.** `truss daemon start` starts a background service that watches your schedules and hooks, makes sure each flow runs when it should, and keeps the queue, the history and one API for every client.
 - **Concurrency you control.** Steps per run, runs per machine, and whether a flow may overlap itself.
-- **Cron that understands laptops.** Schedules live in the flow file. A job planned for 09:00 does not fire at 11:00 because you opened the lid late, unless you ask for a catch-up run.
+- **Schedules that survive a sleeping laptop.** Schedules live in the flow file. A run planned for 09:00 does not fire at 11:00 because you opened the lid late, unless you ask for a catch-up run.
 - **Hooks.** While the daemon runs, start a flow when files change or when another flow ends.
 - **Notifications.** A desktop notification, a webhook (Slack, Discord, Teams) or a command when a run fails, succeeds, recovers or changes.
 - **Debugging.** Look at one step and the environment it gets, and run only that step.
@@ -224,9 +224,9 @@ $ truss desktop
 | **2. With the daemon** | `truss daemon start` | the CLI: `register`, `trigger`, `runs`, `logs`, `cancel`, ... | Yes: schedules, queue, history. |
 | **3. With the daemon and Desktop** | `truss daemon start`, then `truss desktop` | the same runs, seen and controlled in the browser | Yes, same state as path 2. |
 
-The daemon is the server, like Jenkins or Docker's engine. It is always started on its own
-and stays in the background. Desktop and the CLI are clients: without a daemon Desktop shows
-nothing, and neither client starts or stops it.
+The daemon is TRUSS's background service. You start it once and it stays in the background: it
+watches schedules and hooks, starts each flow when it is due and keeps the history. Desktop and the
+CLI are its clients: without a daemon Desktop shows nothing, and neither client starts or stops it.
 
 Path 1 is deliberately separate. `truss run` executes in your shell with your environment, needs
 no server, and behaves the same in CI. If you want a run to appear in the history and in Desktop,
