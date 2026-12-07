@@ -91,7 +91,7 @@ roadmap below.
 
 ## v0.3.0: set it and forget it
 
-v0.3.0 makes TRUSS something you can leave running: it runs your flows reliably, starts them on a
+v0.3.0 was tagged on 2026-12-01. It makes TRUSS something you can leave running: it runs your flows reliably, starts them on a
 schedule or when files change, tells you how they went, speaks one vocabulary, and has
 documentation a new user can follow without reading everything. Scope agreed with the maintainer
 on 2026-11-25.
@@ -100,15 +100,15 @@ on 2026-11-25.
 
 | Capability | What it means | Spec | State |
 |---|---|---|---|
-| One vocabulary | "Flow" is the user-facing word everywhere: the file key `flow:` (`pipeline:` still accepted), CLI help and output, Desktop, docs. `truss pipelines` stays as an alias of `truss flows`; the API paths stay | `024-flow-vocabulary` | Planned |
-| A neat command line | The commands keep their names; they gain the same flags everywhere (`--json`, `-f`, `-n`, `-q`, `--no-color`, `NO_COLOR`), one error format with a hint, "did you mean", grouped help, shell completion and a documented exit-code table | `025-cli-tidy` | Planned |
-| Built-in variables | `TRUSS_PROJECT_DIR`, `TRUSS_FLOW`, `TRUSS_JOB`, `TRUSS_STEP`, `TRUSS_ATTEMPT`, `TRUSS_RUN_ID`, `TRUSS_TRIGGER`, `TRUSS_TEMP_DIR`, `TRUSS_OS`, `TRUSS_ARCH` in every run, local or daemon; `TRUSS_*` names are reserved; `${NAME}` expands environment variables in `dir`, `workdir` and `env` values; a project-wide `env` in `truss.yaml` | `026-builtin-variables` | Planned |
-| Daemon configuration | `~/.truss/config.yaml` (address, max runs, history retention, timeouts, log size, notification defaults); flag over environment over file over default; `truss daemon config` shows each value and its source | `027-daemon-config` | Planned |
-| Robust runs | A step is asked to stop before it is killed (`kill_timeout`); no step outlives a crashed daemon; `daemon stop --wait`; crash-safe state; one daemon per TRUSS home; bounded log and history size | `028-robust-runs` | Planned |
-| Local hooks | `on.file` starts a flow when files or folders change (polling, debounced); `on.run` starts a flow when another flow ends; both run in the daemon only | `029-local-hooks` | Planned |
-| Notifications | `notify:` on failure, success, recovery or change, as a desktop notification, a webhook (Slack, Discord, Teams, generic) or a command | `030-notifications` | Planned |
-| `truss init` | A wizard that writes `truss.yaml` and a first flow from a template, with a schedule, a hook or notifications; `--yes` for scripts | `031-truss-init` | Planned |
-| User documentation | The docs site in sections a user can follow: Overview, Get started, Guides, Concepts, Reference, Help; contributor material out of the user's way | `032-user-docs` | Planned |
+| One vocabulary | "Flow" is the user-facing word everywhere: the file key `flow:` (`pipeline:` still accepted), CLI help and output, Desktop, docs. `truss pipelines` stays as an alias of `truss flows`; the API paths stay | `024-flow-vocabulary` | Implemented |
+| A neat command line | The commands keep their names; they gain the same flags everywhere (`--json`, `-f`, `-n`, `-q`, `--no-color`, `NO_COLOR`), one error format with a hint, "did you mean", grouped help, shell completion and a documented exit-code table | `025-cli-tidy` | Implemented |
+| Built-in variables | `TRUSS_PROJECT_DIR`, `TRUSS_FLOW`, `TRUSS_JOB`, `TRUSS_STEP`, `TRUSS_ATTEMPT`, `TRUSS_RUN_ID`, `TRUSS_TRIGGER`, `TRUSS_TEMP_DIR`, `TRUSS_OS`, `TRUSS_ARCH` in every run, local or daemon; `TRUSS_*` names are reserved; `${NAME}` expands environment variables in `dir`, `workdir` and `env` values; a project-wide `env` in `truss.yaml` | `026-builtin-variables` | Implemented |
+| Daemon configuration | `~/.truss/config.yaml` (address, max runs, history retention, timeouts, log size, notification defaults); flag over environment over file over default; `truss daemon config` shows each value and its source | `027-daemon-config` | Implemented |
+| Robust runs | A step is asked to stop before it is killed (`kill_timeout`); no step outlives a crashed daemon; `daemon stop --wait`; crash-safe state; one daemon per TRUSS home; bounded log and history size | `028-robust-runs` | Implemented |
+| Local hooks | `on.file` starts a flow when files or folders change (polling, debounced); `on.run` starts a flow when another flow ends; both run in the daemon only | `029-local-hooks` | Implemented |
+| Notifications | `notify:` on failure, success, recovery or change, as a desktop notification, a webhook (Slack, Discord, Teams, generic) or a command | `030-notifications` | Implemented |
+| `truss init` | A wizard that writes `truss.yaml` and a first flow from a template, with a schedule, a hook or notifications; `--yes` for scripts | `031-truss-init` | Implemented |
+| User documentation | The docs site in sections a user can follow: Overview, Get started, Guides, Concepts, Reference, Help; contributor material out of the user's way | `032-user-docs` | Implemented |
 
 ### Decisions (maintainer, 2026-11-25)
 
@@ -129,9 +129,68 @@ Passing data between steps (`TRUSS_OUTPUT`), a shell per step, CI integration (`
 `--job`, test reports), the MCP server, approval gates, webhooks from outside, a daemon reachable
 beyond localhost, email notifications, the tray icon, packaging. See the roadmap.
 
+## v0.4.0: run it everywhere, from anywhere
+
+v0.4.0 makes one flow file run on every host shell and in CI, passes values between steps, and
+makes TRUSS easier to reach: a steadier Desktop, the flow file one click away, a tray icon, a daemon
+API an editor extension can build on, and packages to install from. It also designs the next two
+big steps, flows written in code (SDK) and steps in containers, and proves each with a prototype.
+Scope agreed with the maintainer on 2026-12-07. Spec numbers are given when each spec is written.
+
+### In this release
+
+| Capability | What it means | Spec | Tier | State |
+|---|---|---|---|---|
+| Desktop colours | A new colour design for TRUSS Desktop | being written in another session | 1 | In progress |
+| A steady Desktop | A refresh no longer rebuilds the page: scroll position and selected text stay, a page you read does not jump. Only what changed is repainted; nothing is repainted while text is selected. Today every refresh (1.5 s by default) replaces the whole view | `desktop-steady-refresh` | 1 (bug) | Planned |
+| The flow file at hand | A flow's page shows its file: the path as a link, the content read-only with line numbers, "Copy path", and "Open in editor" (VS Code link, or the system's default app). The daemon shows only files that are registered | `open-flow-file` | 2 (daemon API) | Planned |
+| A clean daemon API | The API the CLI, Desktop and a coming VS Code extension share: `flows` paths beside `pipelines`, an event stream so clients stop polling, one error shape with codes, a machine-readable description (OpenAPI), and a written compatibility promise for `/api/v1`. Desktop moves to the event stream | `daemon-api-v1` | 2 | Planned |
+| A tray icon | `truss tray`: an icon that shows whether the daemon runs and how the last runs went, a menu to open Desktop, run or pause a flow and start or stop the daemon, and run notifications, like Docker Desktop. A separate process, client of the daemon API; started at login when a desktop session exists. See Decisions | `tray-icon` | 2 (new dependency) | Planned |
+| A shell per step | `shell: bash \| sh \| pwsh \| powershell \| cmd` on a step, a job or the flow, so one flow mixes shells and one file runs on every host. A shell that is not installed fails the step with a clear error before it starts | `shell-per-step` | 2 (execution) | Planned |
+| Data between steps | A step writes `NAME=value` to `$TRUSS_OUTPUT`; steps and jobs that `needs` it see the value | `step-outputs` | 2 (schema, run log) | Planned |
+| Packaging | Homebrew, Scoop, a tested `go install`, an install script with checksums; release builds for each OS, macOS on a macOS runner because of the tray | `packaging` | 2 (releases) | Planned |
+| CI integration | Keep GitHub Actions or Jenkins and call `truss run`: secrets from the environment, a `setup-truss` action, log groups, `--job`, JUnit and JSON results | `ci-integration` | 2 (CLI output) | Planned |
+| SDK: design and prototype | How a program defines a flow and runs its steps through an SDK: what the SDK is (a client of the daemon API, a generator of flow files, or a runner of steps written as functions), which language first, and how its steps meet `needs`, outputs and the run log. An ADR and a working prototype; no released SDK | `sdk-design` | 2 (design) | Planned |
+| Containers: design and prototype | How one flow runs some steps on the host and some in a container and comes back: `runner: docker` per step through the docker CLI, the project folder mounted as the workspace, variables and step outputs carried across, file ownership and paths on each OS, cancellation by container name. An ADR and a working prototype; no released `runner` key | `container-steps-design` | 2 (design) | Planned |
+
+The VS Code extension itself is not part of this release; v0.4.0 makes the API ready for it.
+
+### Order
+
+1. A steady Desktop (bug), Desktop colours, the flow file at hand.
+2. A clean daemon API, a shell per step, data between steps.
+3. The tray icon, packaging, CI integration.
+4. The two designs and prototypes, alongside: the container design builds on the shell per step
+   and data between steps.
+
+### Decisions (maintainer, 2026-12-07)
+
+- The four items planned earlier for v0.4.0 (packaging, data between steps, a shell per step, CI
+  integration) stay in it, beside the new ones. It is a large release; an item that is not ready
+  moves to v0.5.0 rather than holding the tag.
+- **Tray icon (proposed, to be confirmed in its ADR).** The tray is its own process, `truss tray`,
+  not part of the daemon. The daemon runs headless (a login service, a server, CI) and must keep
+  working with no display; a tray needs a desktop session and, on macOS, the main thread and cgo.
+  `truss tray` talks to the daemon over its API like Desktop does, exits with a message where
+  there is no display, and is started at login only on a desktop. Notifications keep the OS tools
+  of v0.3.0; the tray adds its menu and state. It needs a new dependency (a systray library) and
+  cgo on macOS only, so macOS release builds move to a macOS runner.
+- **Design and prototype** items deliver an ADR (Proposed), a short design note, and a prototype
+  that runs. A prototype is marked experimental, is not on the docs site and promises no
+  compatibility; turning it into a feature is a later release's spec.
+- Opening a flow file in an editor runs a program on the user's machine: the daemon opens only a
+  registered file, with the OS default app or a fixed editor, never a command from the request.
+  This extends decision 0010 (the file picker shows names only) and gets its own ADR.
+
+### Not in v0.4.0
+
+The VS Code extension itself, a released SDK, a released `runner: docker`, remote workers, a
+packaged Desktop window, a daemon reachable beyond localhost, the MCP server and approval gates,
+email notifications.
+
 ## Roadmap
 
-What comes after v0.3.0, roughly in this order. Scope and order may change: a release holds only
+What comes after v0.4.0, roughly in this order. Scope and order may change: a release holds only
 what its section above lists. A box is ticked when the work is merged and has a spec. Each item
 needs its own `specs/<feature>/spec.md`; the ones that change a contract or the execution of a
 process are tier 2 and get an ADR.
@@ -140,17 +199,11 @@ process are tier 2 and get an ADR.
 
 - [x] v0.1.0: local runs, the daemon and schedules, secrets, TRUSS Desktop, the project layout
 - [x] v0.2.0: inspect a step and run part of a flow, the layered command line, the readable run log, flows that follow their file, the Flows list view, the docs site
+- [x] v0.3.0: robust runs, local hooks, notifications, one vocabulary, a neat command line, `truss init`, user documentation
 
-**v0.3.0**
+**v0.4.0**
 
-- [ ] Robust runs, local hooks, notifications, one vocabulary, a neat command line, `truss init`, user documentation: see its section above
-
-**v0.4.0: run it everywhere**
-
-- [ ] **Packaging.** Homebrew, Scoop, a tested `go install`, an install script with checksums; a tray or taskbar icon that shows the daemon runs (own ADR: new dependency, cgo).
-- [ ] **Data between steps.** A step writes `NAME=value` to `$TRUSS_OUTPUT`; steps and jobs that `needs` it see the value.
-- [ ] **A shell per step.** `shell: bash | sh | pwsh | cmd`, so a flow file runs on every host.
-- [ ] **CI integration.** Keep GitHub Actions or Jenkins and call `truss run`: secrets from the environment, a `setup-truss` action, log groups, `--job`, JUnit and JSON results.
+- [ ] A steady Desktop, Desktop colours, the flow file at hand, a clean daemon API, a tray icon, a shell per step, data between steps, packaging, CI integration, and the SDK and container designs with prototypes: see its section above
 
 **v0.5.0: agents**
 
@@ -160,11 +213,11 @@ process are tier 2 and get an ADR.
 
 **Later**
 
-- [ ] **Per-step platforms.** `runner: docker` for a step, using the docker CLI and the project folder mounted as the workspace (no new dependency, no image holding every tool), cancellation by container name. Then remote workers, so a flow keeps one environment while each step runs where its tool lives. Moving the environment between steps means the workspace, the variables and the step outputs; a general file sync waits for remote workers.
+- [ ] **Per-step platforms.** Designed and prototyped in v0.4.0. `runner: docker` for a step, using the docker CLI and the project folder mounted as the workspace (no new dependency, no image holding every tool), cancellation by container name. Then remote workers, so a flow keeps one environment while each step runs where its tool lives. Moving the environment between steps means the workspace, the variables and the step outputs; a general file sync waits for remote workers.
 - [ ] **Hooks from outside.** Webhooks as triggers, once the daemon is reachable beyond localhost.
 - [ ] **A daemon reachable beyond localhost.** TLS (or a documented SSH tunnel), scoped tokens (read-only against control), and an explicit `--allow-remote`. The daemon runs shell commands for whoever holds its token, so this needs an ADR and a security review, and comes before any remote worker.
-- [ ] **Agents.** SDKs. TRUSS runs agents and is called by them; it is not an LLM framework.
-- [ ] **Desktop.** A packaged window.
+- [ ] **Agents.** SDKs (designed and prototyped in v0.4.0). A VS Code extension on the daemon API. TRUSS runs agents and is called by them; it is not an LLM framework.
+- [ ] **Desktop.** A packaged window (the tray icon comes in v0.4.0).
 - [ ] **Flows.** Matrix builds and artifacts.
 - [ ] **Ecosystem.** CI-provider plugins beyond the v0.4.0 integration.
 
