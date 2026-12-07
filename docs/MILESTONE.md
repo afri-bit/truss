@@ -91,8 +91,8 @@ roadmap below.
 
 ## v0.3.0: set it and forget it
 
-v0.3.0 was tagged on 2026-12-01. It makes TRUSS something you can leave running: it runs your flows reliably, starts them on a
-schedule or when files change, tells you how they went, speaks one vocabulary, and has
+v0.3.0 was tagged on 2026-12-01. It makes TRUSS something you can leave running: it runs your
+flows reliably, starts them on a schedule or when files change, tells you how they went, speaks one vocabulary, and has
 documentation a new user can follow without reading everything. Scope agreed with the maintainer
 on 2026-11-25.
 
@@ -141,12 +141,12 @@ Scope agreed with the maintainer on 2026-12-07. Spec numbers are given when each
 
 | Capability | What it means | Spec | Tier | State |
 |---|---|---|---|---|
-| Desktop colours | A new colour design for TRUSS Desktop | being written in another session | 1 | In progress |
-| A steady Desktop | A refresh no longer rebuilds the page: scroll position and selected text stay, a page you read does not jump. Only what changed is repainted; nothing is repainted while text is selected. Today every refresh (1.5 s by default) replaces the whole view | `desktop-steady-refresh` | 1 (bug) | Planned |
+| Desktop colours | A new colour design for TRUSS Desktop | `desktop-colours` | 1 | In progress |
+| A steady Desktop | A refresh no longer rebuilds the page: selected text, scroll inside panels and open sections stay. Only what changed is repainted; nothing is repainted while text is selected. Today every refresh (1.5 s by default) rebuilds the view, so selected text is lost and parts of the page jump | `desktop-steady-refresh` | 1 (bug) | Planned |
 | The flow file at hand | A flow's page shows its file: the path as a link, the content read-only with line numbers, "Copy path", and "Open in editor" (VS Code link, or the system's default app). The daemon shows only files that are registered | `open-flow-file` | 2 (daemon API) | Planned |
-| A clean daemon API | The API the CLI, Desktop and a coming VS Code extension share: `flows` paths beside `pipelines`, an event stream so clients stop polling, one error shape with codes, a machine-readable description (OpenAPI), and a written compatibility promise for `/api/v1`. Desktop moves to the event stream | `daemon-api-v1` | 2 | Planned |
-| A tray icon | `truss tray`: an icon that shows whether the daemon runs and how the last runs went, a menu to open Desktop, run or pause a flow and start or stop the daemon, and run notifications, like Docker Desktop. A separate process, client of the daemon API; started at login when a desktop session exists. See Decisions | `tray-icon` | 2 (new dependency) | Planned |
-| A shell per step | `shell: bash \| sh \| pwsh \| powershell \| cmd` on a step, a job or the flow, so one flow mixes shells and one file runs on every host. A shell that is not installed fails the step with a clear error before it starts | `shell-per-step` | 2 (execution) | Planned |
+| A clean daemon API | The API the CLI, Desktop and a coming VS Code extension share: `flows` paths beside `pipelines` (revisits decision 0021; new ADR), an event stream so clients stop polling, one error shape with codes, a machine-readable description (OpenAPI), and a written compatibility promise for `/api/v1`. Desktop moves to the event stream | `daemon-api-v1` | 2 | Planned |
+| A tray icon | `truss tray`: an icon that shows whether the daemon runs and how the last runs went, a menu to open Desktop, run or pause a flow and start or stop the daemon, and the notifications that `notify:` declares, like Docker Desktop. A separate process, client of the daemon API; started at login when a desktop session exists. See Decisions | `tray-icon` | 2 (new dependency) | Planned |
+| A shell per step | `shell: bash \| sh \| pwsh \| powershell \| cmd` on a step, a job or the flow, so one flow can mix shells and says which shell each step needs. A shell that is not installed fails the step with a clear error before it starts | `shell-per-step` | 2 (execution) | Planned |
 | Data between steps | A step writes `NAME=value` to `$TRUSS_OUTPUT`; steps and jobs that `needs` it see the value | `step-outputs` | 2 (schema, run log) | Planned |
 | Packaging | Homebrew, Scoop, a tested `go install`, an install script with checksums; release builds for each OS, macOS on a macOS runner because of the tray | `packaging` | 2 (releases) | Planned |
 | CI integration | Keep GitHub Actions or Jenkins and call `truss run`: secrets from the environment, a `setup-truss` action, log groups, `--job`, JUnit and JSON results | `ci-integration` | 2 (CLI output) | Planned |
@@ -172,15 +172,20 @@ The VS Code extension itself is not part of this release; v0.4.0 makes the API r
   not part of the daemon. The daemon runs headless (a login service, a server, CI) and must keep
   working with no display; a tray needs a desktop session and, on macOS, the main thread and cgo.
   `truss tray` talks to the daemon over its API like Desktop does, exits with a message where
-  there is no display, and is started at login only on a desktop. Notifications keep the OS tools
-  of v0.3.0; the tray adds its menu and state. It needs a new dependency (a systray library) and
-  cgo on macOS only, so macOS release builds move to a macOS runner.
+  there is no display, and is started at login only on a desktop. It shows the notifications a
+  flow's `notify:` block declares (decision 0027); notifying of every run without one would
+  revisit 0027 and is for the ADR to decide. It needs a new dependency (a systray library) and
+  cgo on macOS. Decision 0013 keeps releases free of cgo, so the ADR chooses between a macOS
+  `truss` binary built with cgo (daemon included) on a macOS runner and a separate `truss-tray`
+  binary.
 - **Design and prototype** items deliver an ADR (Proposed), a short design note, and a prototype
   that runs. A prototype is marked experimental, is not on the docs site and promises no
   compatibility; turning it into a feature is a later release's spec.
-- Opening a flow file in an editor runs a program on the user's machine: the daemon opens only a
-  registered file, with the OS default app or a fixed editor, never a command from the request.
-  This extends decision 0010 (the file picker shows names only) and gets its own ADR.
+- Opening a flow file in an editor: a `vscode://` link opens from the browser and needs nothing
+  from the daemon. "Open with the default app" makes the daemon start a program the user did not
+  declare as a step (constitution principle V), and the daemon may run with no display: it opens
+  only a registered file, never a command from the request. Showing the content extends decision
+  0010 (the file picker shows names only). Both get their own ADR.
 
 ### Not in v0.4.0
 
