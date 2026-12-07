@@ -3,6 +3,8 @@
 // selected text stays selected, and only what changed is repainted.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { startDaemon, openBrowser, poll } = require("./support");
 
 let d, b;
@@ -83,10 +85,61 @@ test("text selected while a run is live stays selected", async () => {
     await twoTicks(page);
     assert.equal(await selected(page), text);
     assert.equal(await kept(page, "h1"), "mine", "the run page was rebuilt under a selection");
-    assert.match(await page.locator("#log-count").textContent(), /\d+ lines?/, "the log's line count was wiped by a refresh");
   } finally {
     await d.call("POST", `/runs/${run.id}/cancel`).catch(() => {});
     await d.waitRun(run.id).catch(() => {});
   }
+  await page.context().close();
+});
+
+test("a page held by a selection catches up when the selection is gone", async () => {
+  const page = await openFast("#/");
+  await page.locator(".tile .label", { hasText: "Flows registered" }).waitFor();
+  await select(page, ".tile .label");
+  const run = await d.call("POST", "/pipelines/slow/runs");
+  try {
+    await poll(async () => (await d.call("GET", "/runs/" + run.id)).status === "running", "the run to start");
+    await twoTicks(page);
+    assert.equal(await page.locator(".tile.run .num").textContent(), "0", "the page changed under a selection");
+    await page.evaluate(() => getSelection().removeAllRanges());
+    await page.waitForFunction(() => document.querySelector(".tile.run .num")?.textContent === "1");
+  } finally {
+    await d.call("POST", `/runs/${run.id}/cancel`).catch(() => {});
+    await d.waitRun(run.id).catch(() => {});
+  }
+  await page.context().close();
+});
+
+test("a finished run's log keeps its line count across refreshes", async () => {
+  const run = await d.call("POST", "/pipelines/ok/runs");
+  await d.waitRun(run.id);
+  const page = await openFast("#/runs/" + run.id);
+  await page.locator("#log details.sec").first().waitFor();
+  await poll(async () => /\d+ lines?/.test(await page.locator("#log-count").textContent()), "the line count");
+  await twoTicks(page);
+  assert.match(await page.locator("#log-count").textContent(), /\d+ lines?/, "a refresh wiped the line count");
+  await page.context().close();
+});
+
+test("Follow takes a finished run's long log to its end", async () => {
+  fs.writeFileSync(path.join(d.pipelines, "many.yaml"), `version: "1"
+pipeline:
+  name: many
+steps:
+  - id: s
+    run: node -e "for (let i = 1; i <= 300; i++) console.log('line ' + i)"
+`);
+  await d.register("many.yaml");
+  const run = await d.call("POST", "/pipelines/many/runs");
+  await d.waitRun(run.id);
+  const page = await openFast("#/runs/" + run.id);
+  await page.locator("#log details.sec").first().waitFor();
+  await page.locator("#log-expand").click();
+  const gap = () => page.evaluate(() => { const l = document.getElementById("log"); return l.scrollHeight - l.clientHeight - l.scrollTop; });
+  await poll(async () => (await page.evaluate(() => { const l = document.getElementById("log"); return l.scrollHeight > l.clientHeight + 200; })), "a log taller than its panel");
+  await page.evaluate(() => { const l = document.getElementById("log"); l.scrollTop = 0; });
+  await poll(async () => (await page.locator("#follow").getAttribute("aria-pressed")) === "false", "follow to switch off");
+  await page.locator("#follow").click();
+  await poll(async () => (await gap()) < 40, "the log to scroll to its end");
   await page.context().close();
 });

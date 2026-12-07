@@ -113,13 +113,14 @@ function h(tag, attrs, ...children) {
 // selected: such a region is left alone until the selection is gone.
 function textSelected(root) {
   const sel = getSelection();
-  return !!sel && !sel.isCollapsed && root.contains(sel.anchorNode);
+  return !!sel && !sel.isCollapsed && (root.contains(sel.anchorNode) || root.contains(sel.focusNode));
 }
 const sameShell = (a, b) => a.nodeType === 1 && b.nodeType === 1 && a.namespaceURI === b.namespaceURI && a.tagName === b.tagName
   && a.attributes.length === b.attributes.length && [...a.attributes].every((at) => b.getAttribute(at.name) === at.value);
 // patch makes the children of `parent` equal to `fresh` and touches only what differs: an identical
 // subtree stays as it is (selection, scroll, open sections, focus), a changed one is replaced. An
-// element with listeners is replaced whole when it differs, so its listeners never close over old data.
+// element with listeners is replaced whole when it differs. An identical element keeps the listeners
+// it has, so what a listener uses must show in the element (an id, a name) or be global.
 // An element marked data-keep paints itself and is never compared.
 function patch(parent, fresh) {
   const old = [...parent.childNodes];
@@ -542,6 +543,7 @@ function graph(steps, statusOf, selected, onSelect, timing) {
     g.append(s("text", { x: 38, y: job ? 37 : 30 }, clip(name, t ? 15 : 20)));
     if (t) g.append(s("text", { class: "dur", x: W - 12, y: job ? 37 : 30, "text-anchor": "end" }, t));
     if (onSelect) {
+      g.hasHandlers = true;
       g.addEventListener("click", () => onSelect(st.id));
       g.setAttribute("tabindex", "0");
       g.setAttribute("aria-pressed", selected === st.id ? "true" : "false");
@@ -966,7 +968,12 @@ function paintLog() {
   if (!pre) return;
   // Nothing new, or the reader is selecting: leave the log (and its scroll) as it is.
   const sig = [logState.text.length, logState.done, logState.query, logState.step, JSON.stringify(logState.status), logState.ids.join(","), JSON.stringify(logState.open)].join("|");
-  if (pre.dataset.sig === sig || textSelected(pre)) { logState.focusSec = ""; return; }
+  if (textSelected(pre)) { logState.focusSec = ""; return; }
+  if (pre.dataset.sig === sig) {
+    logState.focusSec = "";
+    if (logState.follow) pre.scrollTop = pre.scrollHeight; // the Follow button asks for the end
+    return;
+  }
   pre.dataset.sig = sig;
   const q = logState.query.toLowerCase();
   const frag = document.createDocumentFragment();
@@ -1519,14 +1526,14 @@ function paintNav(current) {
     a.classList.toggle("has-live", live > 0);
     let c = a.querySelector(".count");
     if (live && !c) a.append(c = h("span", { class: "count" }));
-    if (c) { if (live) { c.textContent = live; c.title = `${live} active`; } else c.remove(); }
+    if (c) { if (live) { if (c.textContent !== String(live)) { c.textContent = live; c.title = `${live} active`; } } else c.remove(); }
   }
 }
 function paintSideLive() {
   const live = shell.runs.filter(isActive);
   const box = document.getElementById("side-live");
   const focused = box.contains(document.activeElement) ? document.activeElement.getAttribute("href") : null;
-  box.replaceChildren(...[
+  paint(box, [
     h("div", { class: "side-label" }, live.length ? h("span", { class: "dot run", style: `animation-delay:${phase(1400)}` }) : null, `Active runs`, h("span", { class: "spacer" }), h("span", { class: "mono" }, live.length)),
     live.length
       ? live.slice(0, 8).map((r) => {
@@ -1536,7 +1543,7 @@ function paintSideLive() {
           statusGlyph(r.status, 12), h("span", { class: "name" }, r.pipeline), h("span", { class: "t" }, tookCompact(r) || "queued"),
           h("span", { class: "bar" }, h("i", { style: `width:${steps.length ? (done / steps.length) * 100 : 4}%` })));
       })
-      : h("div", { class: "side-empty" }, "Idle")].flat());
+      : h("div", { class: "side-empty" }, "Idle")]);
   if (focused) {
     const again = [...box.querySelectorAll("a")].find((a) => a.getAttribute("href") === focused);
     if (again) again.focus({ preventScroll: true }); else document.getElementById("nav").querySelector("a[data-route=runs]").focus({ preventScroll: true });
@@ -1551,7 +1558,7 @@ function paintCrumbs(view, arg, data) {
     out.push(p[1] && i < parts.length - 1 ? h("a", { href: p[1] }, p[0]) : h("span", { class: "here" }, p[0]));
   });
   const key = JSON.stringify(parts);
-  if (el.dataset.key === key) return; // rebuilding would drop keyboard focus on a crumb
+  if (el.dataset.key === key || textSelected(el)) return; // rebuilding would drop keyboard focus or a selection
   el.dataset.key = key;
   el.replaceChildren(...out);
 }
@@ -1656,7 +1663,8 @@ async function route(force) {
     }
     if (logState.focusSec) {
       // paintLog gives focus back to the card header once the log is painted.
-    } else if (kept >= 0) {
+    } else if (kept >= 0 && !(main.contains(active) && active.isConnected)) {
+      // Only when the focused element was replaced: a kept element still has focus.
       const target = (keptId && document.getElementById(keptId)) || main.querySelectorAll(FOCUSABLE)[kept];
       if (target) {
         target.focus({ preventScroll: true });

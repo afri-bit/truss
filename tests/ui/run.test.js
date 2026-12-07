@@ -220,8 +220,8 @@ test("run page: keyboard focus stays on a card header while the log updates", as
   const head = page.locator('#log details[data-sec="step:wait"] > summary');
   await head.waitFor();
   await head.focus();
-  // The page refreshes on a timer; focus must survive two refreshes and the log's own repaint
-  // (the log element itself now stays: spec 033).
+  // The page refreshes on a timer; focus must survive two refreshes. The log element itself now
+  // stays (spec 033), and this step prints nothing, so the log is not repainted in between.
   await page.waitForTimeout(3500);
   await poll(async () => (await page.evaluate(() => document.activeElement.closest?.("details")?.dataset.sec)) === "step:wait", "focus back on the card header");
   await page.getByRole("button", { name: "Cancel run" }).click();

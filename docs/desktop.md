@@ -32,7 +32,7 @@ Desktop is one page with a sidebar, a header and the content.
 - **Header:** breadcrumbs, **Jump to…** (press `/`) to go straight to any flow or run, the
   connection and its delay, the theme toggle and the settings menu.
 - **Refresh:** pages update by themselves about every second and a half. You can change that in
-  Settings. A refresh repaints only what changed, and waits while you have text selected.
+  Settings. A refresh repaints only what changed, and the part where you have text selected waits until you let go.
 
 | Page | What it is for |
 |---|---|
