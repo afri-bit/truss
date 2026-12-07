@@ -143,3 +143,23 @@ steps:
   await poll(async () => (await gap()) < 40, "the log to scroll to its end");
   await page.context().close();
 });
+
+test("focus stays on a control that a refresh keeps, even when controls appear above it", async () => {
+  const page = await openFast("#/");
+  const all = page.getByRole("link", { name: "All runs" });
+  await all.waitFor();
+  await all.focus();
+  await all.evaluate((el) => { el.__mark = "focused"; });
+  const run = await d.call("POST", "/pipelines/slow/runs");
+  try {
+    await poll(async () => (await d.call("GET", "/runs/" + run.id)).status === "running", "the run to start");
+    // The run's row, with its own links, now sits above the focused control.
+    await page.waitForFunction(() => document.querySelector(".tile.run .num")?.textContent === "1");
+    await twoTicks(page);
+    assert.equal(await page.evaluate(() => document.activeElement?.__mark ?? null), "focused", "focus moved to another control");
+  } finally {
+    await d.call("POST", `/runs/${run.id}/cancel`).catch(() => {});
+    await d.waitRun(run.id).catch(() => {});
+  }
+  await page.context().close();
+});

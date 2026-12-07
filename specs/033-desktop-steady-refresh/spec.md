@@ -55,7 +55,8 @@ finished run's log keeps its line count; the Follow button still scrolls to the 
 `tests/ui/run.test.js` has two corrections: the focus test no longer waits for the log element to
 be replaced (it is kept now), and the card test waits for its own run's page first.
 Not tested: scroll inside a panel and open sections on a page other than the log (they follow
-from keeping the element), and a selection inside the log.
+from keeping the element), a selection inside the log, and keyboard focus on a card header across
+a real repaint of the log (the focus test's step prints nothing, so the log is not repainted).
 
 Not verified: Windows and macOS; the tests run on Linux in CI. Elements that change on every
 refresh (for example the daemon's uptime) are replaced one by one; a long selection across a

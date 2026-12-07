@@ -1558,7 +1558,8 @@ function paintCrumbs(view, arg, data) {
     out.push(p[1] && i < parts.length - 1 ? h("a", { href: p[1] }, p[0]) : h("span", { class: "here" }, p[0]));
   });
   const key = JSON.stringify(parts);
-  if (el.dataset.key === key || textSelected(el)) return; // rebuilding would drop keyboard focus or a selection
+  // Rebuilding would drop keyboard focus or a selection; another page starts clean.
+  if (el.dataset.key === key || (textSelected(el) && lastHash === location.hash)) return;
   el.dataset.key = key;
   el.replaceChildren(...out);
 }
