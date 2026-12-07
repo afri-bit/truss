@@ -503,7 +503,7 @@ td .pipe { font-weight: 500; color: var(--text); }
 .graph .node .ico.warn { stroke: var(--warn); }
 .graph .node .ico.run { stroke: var(--run); }
 .graph .node .ico.spin { animation: spin 0.9s linear infinite; transform-box: fill-box; transform-origin: center; }
-.graph .node.selected rect.box { stroke: var(--accent); stroke-width: 2; }
+.graph .node.selected rect.box { stroke: var(--mark); stroke-width: 2; }
 .graph .node[role="button"] { cursor: pointer; }
 .graph .node[role="button"]:hover rect.box { fill: var(--surface-2); }
 .graph .node:focus { outline: none; }
@@ -520,7 +520,7 @@ td .pipe { font-weight: 500; color: var(--text); }
 .steps li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; grid-template-rows: 20px 18px; column-gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--grid); cursor: pointer; position: relative; }
 .steps li:hover { background: var(--hover); }
 .steps li.selected { background: var(--accent-soft); }
-.steps li.selected::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.steps li.selected::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--mark); }
 .steps li:focus-visible { outline-offset: -2px; }
 .steps li .st { grid-row: 1 / 3; display: grid; place-items: center; }
 .steps li .id { font: 500 12.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -603,7 +603,7 @@ td .pipe { font-weight: 500; color: var(--text); }
 .core .v { font: 500 12.5px var(--mono); font-variant-numeric: tabular-nums; }
 .core .track { height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
 .core .track i { display: block; height: 100%; background: var(--series-1); transition: width 0.6s ease-out; }
-.core.hot .track i { background: var(--accent); }
+.core.hot .track i { background: var(--mark); }
 .health { list-style: none; margin: 0; padding: 0; }
 .health li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 0 14px; height: 46px; border-bottom: 1px solid var(--grid); }
 .health li:last-child { border-bottom: 0; }

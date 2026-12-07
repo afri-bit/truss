@@ -19,7 +19,6 @@
   --tr-accent-text: #ffb84d;
   --tr-accent-soft: #2b200d;
   --tr-accent-ink: #1a1000; /* text on an amber fill, 9:1 */
-  --tr-mark: #f5a524; /* the logo mark */
   --tr-run: #5aa2ff;
   --tr-run-soft: #13203a;
   --tr-ok: #3fcf8e;
@@ -55,7 +54,6 @@
   --tr-accent-text: #9c5400;
   --tr-accent-soft: #fdf2dc;
   --tr-accent-ink: #1a1000;
-  --tr-mark: #c26a00; /* the logo mark */
   --tr-run: #155fcc;
   --tr-run-soft: #e8f0fd;
   --tr-ok: #127535;
