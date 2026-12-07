@@ -7,12 +7,13 @@ this file when the release is tagged.
 ## Order and parallel work
 
 1. **Wave 1, start now, all independent:** row 1 (steady Desktop, first, it is small), row 4
-   (shell per step), row 3a (API errors and `flows` paths).
+   (shell per step), row 3a (API errors and `flows` paths), and row 6a (the tray ADR, no code, so
+   the maintainer's dependency answer and the packaging choice are not held up).
 2. **Wave 2:** row 2 (flow file at hand; after 1 because both edit `app.js`, and after 3a if
    that has merged, so it uses the new error shape), row 3b-3d (event stream, OpenAPI and promise,
-   Desktop on the stream), row 5 (step outputs; after 4 is not required, but 4 settles how a
+   Desktop on the stream; 3d after 2b), row 5 (step outputs; after 4 is not required, but 4 settles how a
    command reaches a shell).
-3. **Wave 3:** row 6 (tray; needs 3b and the maintainer's answer on the library), row 7 (packaging
+3. **Wave 3:** row 6b-6d (tray code; needs 3b and the maintainer's answer on the library), row 7 (packaging
    waits for the tray ADR; CI integration is independent and can start any time after wave 1).
 4. **Alongside, from wave 2:** row 8 (SDK and container designs). The container design waits
    for 4 and 5 to be merged, or at least specified.
@@ -22,8 +23,9 @@ and 3a start early because they touch no file that rows 1 and 2 touch, and row 2
 because both edit `app.js`. CI integration (`--job`) has no dependency on the tray or packaging.
 The maintainer may reject the reordering; nothing in it changes scope.
 
-Rows that must not run in parallel on the same files: 1 and 2 (`app.js`), 3a and 2 (`server.go`
-routes), 3d and 6 (Desktop and tray both consume the stream). Stacked branches merge, never
+Rows that must not run in parallel on the same files: 1, 2b and 3d (`app.js`), 3a and 2a
+(`server.go` routes), 4 and 5b (`internal/runlog` and the executor), 3d and 6 (Desktop and tray
+both consume the stream). Stacked branches merge, never
 rebase (MEM-0014).
 
 ## What needs the maintainer first
@@ -36,11 +38,14 @@ rebase (MEM-0014).
 | 3 | Does the OpenAPI test need a validator library (new dependency)? | 3c |
 | 8 | Does the SDK prototype's first language bring a new toolchain or dependency? | SDK prototype |
 | 7 | Does `setup-truss` live in this repository or in its own | CI integration |
-| All | Spec and ADR numbers below are reserved by order; check `specs/` and `docs/decisions/` again when each is written | none |
+| All | Several PRs per row, with stacked branches, instead of the milestone's one row, one branch, one PR (the 400-line guidance is the reason) | all rows |
 
 ## Rows
 
-Spec numbers continue from `032`; ADR numbers from `0028`, taken when each ADR is written.
+Row numbers here are the plan's own (packaging and CI integration share row 7). Spec numbers
+continue from `032` and ADR numbers from `0028`; the numbers below are **indicative**. As the
+milestone says, take the next free number when the spec or ADR is written; work starts in wave
+order, so the real numbers may differ.
 
 **Deviations from the milestone's "one row, one branch, one PR".** Most rows are cut into several
 PRs to stay near 400 changed lines. The first PR of a row is on `<type>/<NNN-name>`; later PRs are
@@ -53,7 +58,7 @@ description why one was skipped. Contract, execution-safety and dependency decis
 
 ### 1. A steady Desktop
 
-- Branch `bugfix/steady-desktop`, tier 1, spec `033-desktop-steady-refresh`. No ADR.
+- Branch `bugfix/033-desktop-steady-refresh`, tier 1, spec `033-desktop-steady-refresh`. No ADR.
 - Depends on: nothing. Do first.
 - Cause confirmed in `internal/webui/assets/app.js`: `schedule()` calls `pollShell()` and
   `route()` every `settings.refresh` ms; `route()` ends in `main.replaceChildren(...)`. The same
@@ -65,8 +70,9 @@ description why one was skipped. Contract, execution-safety and dependency decis
 - Reviewers: reviewer, spec-reviewer.
 - Decided (milestone): nothing is repainted while text is selected, in `main`, the breadcrumbs
   or the sidebar. The event stream of row 3 replaces polling later; not waited for.
-- Open (settle in the spec, no maintainer needed): repaint by diff or by skipping unchanged data
-  (recommendation: skip when the loaded data is unchanged, the simpler one). Skipping leaves relative times ("2 m ago",
+- Open (settle in the spec, no maintainer needed): repaint by diff or by skipping unchanged data.
+  Skipping alone does not fix a live run page or Monitor, where the data changes every tick, so
+  what changed must be updated in place there; the browser test includes a running run. Skipping leaves relative times ("2 min ago",
   "up 5 m") stale, so they are updated in place. Beware MEM-0012 (a flaky Enter-to-register test
   on a `route()` race): do not loosen it; the new guard must keep forced repaints (`route(true)`).
 
@@ -147,7 +153,7 @@ description why one was skipped. Contract, execution-safety and dependency decis
 - Reviewers: security-reviewer (a step writes a file TRUSS reads; secret redaction; size
   limits) and portability-reviewer (temp file path and line endings on Windows).
 - Decided: the format is `NAME=value` per line.
-- Open: multi-line syntax, name rules, limits, how a value from a secret stays redacted, output
+- Open: how jobs that `needs` a step see its values, multi-line syntax, name rules, limits, how a value from a secret stays redacted, output
   scope between jobs.
 
 ### 6. A tray icon
@@ -188,8 +194,8 @@ description why one was skipped. Contract, execution-safety and dependency decis
 
 ### 8. SDK and container designs
 
-- Branches: `task/041-sdk-design` and `task/042-container-steps-design` for the design PRs, and
-  `task/sdk-prototype` and `task/container-steps-prototype` for the prototypes. Specs folders
+- Branches: `feature/041-sdk-design` and `feature/042-container-steps-design` for the design PRs,
+  and `task/sdk-design-prototype` and `task/container-steps-design-prototype` for the prototypes. Specs folders
   `041-sdk-design` and `042-container-steps-design` each hold a `design.md`; one ADR each, Proposed. Tier 2.
 - PRs per design: one PR with the ADR and design note, merged to `main` (~300 lines); one
   **draft** PR with the prototype that is not merged in v0.4.0 and is marked so at the top.
