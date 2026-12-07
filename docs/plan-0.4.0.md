@@ -19,12 +19,13 @@ this file when the release is tagged.
    for 4 and 5 to be merged, or at least specified.
 
 This order differs from the milestone's "Order" (which stays the release order of record): row 4
-and 3a start early because they touch no file that rows 1 and 2 touch, and row 2 waits for row 1
-because both edit `app.js`. CI integration (`--job`) has no dependency on the tray or packaging.
+and 3a start early because row 4 touches no file that rows 1 and 2 touch, 3a goes before 2a so 2a uses the
+new error shape, and row 2 waits for row 1 because both edit `app.js`. 6a (ADR only) moves to
+wave 1 so the dependency question and packaging are not held up. CI integration (`--job`) has no dependency on the tray or packaging.
 The maintainer may reject the reordering; nothing in it changes scope.
 
 Rows that must not run in parallel on the same files: 1, 2b and 3d (`app.js`), 3a and 2a
-(`server.go` routes), 4 and 5b (`internal/runlog` and the executor), 3d and 6 (Desktop and tray
+(`server.go` routes), 4 and 5b (`internal/runlog` and the executor; 4b and 5a/5b), 3d and 6 (Desktop and tray
 both consume the stream). Stacked branches merge, never
 rebase (MEM-0014).
 
@@ -33,7 +34,7 @@ rebase (MEM-0014).
 | Row | Question | Blocks |
 |---|---|---|
 | 6 | Which systray library (new third-party dependency), and one binary with cgo on macOS or a separate tray binary (decision 0013) | Tray code, packaging |
-| 2 | Is "open with the default app" in v0.4.0 or only the `vscode://` link and "Copy path"? Recommendation: ADR written, feature behind the ADR, decided at its review | Part 2b |
+| 2 | Is "open with the default app" in v0.4.0 or only the `vscode://` link and "Copy path"? Recommendation: ADR written, feature behind the ADR, decided at its review | Part 2c |
 | 7 | Anything that publishes, signs or costs money (Homebrew tap, Scoop bucket, macOS signing, install-script hosting) | Packaging PRs that publish |
 | 3 | Does the OpenAPI test need a validator library (new dependency)? | 3c |
 | 8 | Does the SDK prototype's first language bring a new toolchain or dependency? | SDK prototype |
@@ -68,11 +69,11 @@ description why one was skipped. Contract, execution-safety and dependency decis
   1. Browser test in `tests/ui/` first: select text in a panel, scroll a panel, wait two ticks,
      assert the selection, scroll and open sections are unchanged. Then the fix.
 - Reviewers: reviewer, spec-reviewer.
-- Decided (milestone): nothing is repainted while text is selected, in `main`, the breadcrumbs
-  or the sidebar. The event stream of row 3 replaces polling later; not waited for.
+- Decided (milestone): nothing is repainted anywhere on the page (main, breadcrumbs, sidebar)
+  while text is selected. The event stream of row 3 replaces polling later; not waited for.
 - Open (settle in the spec, no maintainer needed): repaint by diff or by skipping unchanged data.
   Skipping alone does not fix a live run page or Monitor, where the data changes every tick, so
-  what changed must be updated in place there; the browser test includes a running run. Skipping leaves relative times ("2 min ago",
+  what changed must be updated in place there; the browser test includes a running run. If skipping is chosen, it leaves relative times ("2 min ago",
   "up 5 m") stale, so they are updated in place. Beware MEM-0012 (a flaky Enter-to-register test
   on a `route()` race): do not loosen it; the new guard must keep forced repaints (`route(true)`).
 
@@ -112,8 +113,8 @@ description why one was skipped. Contract, execution-safety and dependency decis
   - 3d Desktop moves from polling to the stream, polling stays as the fallback when the stream
     is down (~250 lines; browser tests).
 - Reviewers: security-reviewer on all four (auth on the stream, Host check, resource limits);
-  portability-reviewer on 3b (long-lived connections on Windows) and 3c; 3d is Desktop only and
-  says why one is skipped.
+  portability-reviewer on 3b (long-lived connections on Windows) and 3c; 3a (errors and routes) and
+  3d (Desktop only) say why it is skipped.
 - Decided: old paths and fields stay (0021 point 3).
 - Likely, settled in the ADR: server-sent events (one way, no dependency).
 - Open: whether the OpenAPI test needs a validator library (ask first), the error code list, event names and payloads, where the OpenAPI file lives, whether
@@ -153,14 +154,14 @@ description why one was skipped. Contract, execution-safety and dependency decis
 - Reviewers: security-reviewer (a step writes a file TRUSS reads; secret redaction; size
   limits) and portability-reviewer (temp file path and line endings on Windows).
 - Decided: the format is `NAME=value` per line.
-- Open: how jobs that `needs` a step see its values, multi-line syntax, name rules, limits, how a value from a secret stays redacted, output
+- Open: how jobs that `needs` a step see its values (output scope between jobs), multi-line syntax, name rules, limits, how a value from a secret stays redacted, output
   scope between jobs.
 
 ### 6. A tray icon
 
 - Branch `feature/038-tray-icon`, tier 2, spec `038-tray-icon`, an ADR (amends 0027 point 2;
   settles cgo against 0013 and the library).
-- Depends on: 3b. **Ask the maintainer before adding the dependency.**
+- Depends on: 6b-6d on 3b; 6a on nothing. **Ask the maintainer before adding the dependency.**
 - PRs:
   - 6a ADR only, Proposed, with the library comparison; no dependency in the PR. The
     maintainer approves it before 6b (~200 lines).
