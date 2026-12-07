@@ -39,7 +39,7 @@ file, the CLI and the daemon API do not change, and building TRUSS never needs N
   files to GitHub, draws ```` ```mermaid ```` blocks as diagrams and copies the logo, images and
   Desktop's fonts. Generated files are ignored by git. With `SYNC_STRICT=1` a link to a file that does
   not exist fails the build.
-- **FR-003** The brand is amber on graphite: the colours of TRUSS Desktop and the logo, set in IBM
+- **FR-003** The brand is TRUSS Amber on warm stone ([ADR 0028](../../docs/decisions/0028-truss-amber-on-warm-stone.md)): the colours of TRUSS Desktop and the logo, set in IBM
   Plex, replacing Starlight's default theme in both schemes, code blocks included (they use syntax
   themes made from the brand palette). No violet appears anywhere. Text pairs are at least 4.5:1.
   The docs follow the system scheme; the home page is dark.
@@ -106,3 +106,9 @@ select is back) or IBM Plex; the light scheme uses Starlight's greys with the am
 statements above about the toggle and the Plex type apply to the home page only. The dev server and
 the build start without warnings (an `i18n` collection, a 404 page and a chunk limit are declared).
 
+## Amendment (2026-12-07)
+
+The palette is TRUSS Amber `#f5a524` on warm stone `#0b0a09` (light `#f6f5f3`), replacing amber
+`#eaa53e` on graphite ([ADR 0028](../../docs/decisions/0028-truss-amber-on-warm-stone.md)). The docs'
+light accent is `#a85a00` (white text on it is 5.1:1, up from about 4.5:1). The logo, the favicon and
+the code-block themes follow. FR-003 holds as written otherwise: no violet, text pairs 4.5:1 or more.

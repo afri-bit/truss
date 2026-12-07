@@ -29,7 +29,7 @@ writes is ignored by git. To add a page, add it to `pages` in `scripts/sync.mjs`
 |---|---|
 | `src/pages/index.astro`, `src/components/` | The home page: sections as Astro components |
 | `src/styles/tokens.css` | The brand: colours and fonts, the same values as TRUSS Desktop |
-| `src/styles/brand.css` | The docs' colours on Starlight's own design: amber accent, graphite in dark; Starlight's light greys in light |
+| `src/styles/brand.css` | The docs' colours on Starlight's own design: amber accent, warm stone in dark; Starlight's light greys in light |
 | `src/styles/home.css` | The home page's one system: scale, buttons, cards, motion |
 | `src/lib/run.ts` | One pipeline run as data; the server draws it finished, `src/scripts/home.ts` replays it |
 | `src/scripts/` | The home page's script (about 3.5 KB gzipped) and the docs' diagram renderer |
@@ -45,9 +45,9 @@ writes is ignored by git. To add a page, add it to `pages` in `scripts/sync.mjs`
 
 ## The brand
 
-Amber on graphite: the logo's mark and TRUSS Desktop's own tokens, set in IBM Plex on the home page.
+TRUSS Amber on warm stone ([ADR 0028](../docs/decisions/0028-truss-amber-on-warm-stone.md)): the logo's mark and TRUSS Desktop's own tokens, set in IBM Plex on the home page.
 The docs keep Starlight's own design and fonts, in these colours (code blocks use syntax themes made
-from the same palette, `src/styles/code-themes.mjs`). Graphite carries
+from the same palette, `src/styles/code-themes.mjs`). Warm stone carries
 the interface; amber is the one accent; green, blue and red appear only to show the state of a step,
 as in Desktop. There is no violet anywhere (Starlight's purple is remapped). Change a colour in
 `tokens.css` and both the docs and the home page follow. Text pairs are at least 4.5:1 in both schemes.
