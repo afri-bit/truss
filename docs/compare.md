@@ -6,11 +6,10 @@ when something calls them. This page helps you pick, and says what TRUSS does no
 
 What other tools call a pipeline or a workflow, TRUSS calls a [flow](overview.md#the-words).
 
-## Why TRUSS, and not CI
+## How TRUSS differs from CI
 
-CI such as GitHub Actions or Jenkins answers one question: does this change build and pass its
-tests for everyone? TRUSS answers a different one: how do I run this work on my machine, reliably,
-and see what happened?
+CI such as GitHub Actions or Jenkins builds and tests a change for everyone, on a server. TRUSS runs
+your work on your machine and keeps what happened.
 
 - **It runs where your files and tools already are.** Your shell, your environment, your
   credentials. No image to build, no runner to keep, no push to try a change.
@@ -32,14 +31,14 @@ and see what happened?
 | **GitHub Actions** | CI hosted by GitHub, started by repository events and schedules | The work must run on every push or pull request, for the whole team, with results next to the code | You want to run and fix the work on your machine first, or the work is yours alone: backups, syncs, reports, local builds |
 | **Jenkins** | A CI server you run, with agents and plugins | A team needs one central server, many agents and approvals | You do not want to run a server for work that stays on one machine |
 | **[act](https://github.com/nektos/act)** | Runs GitHub Actions workflows on your machine, in containers | You have Actions workflows and want to try them before pushing | You are not writing for GitHub Actions. TRUSS does not read Actions workflows. |
-| **[Dagger](https://dagger.io)** | Pipelines written as code, run in containers by an engine | You want isolated, repeatable builds with caching, in a programming language | You want plain commands in a YAML file on the host, with no container engine, and a scheduler and history built in |
+| **[Dagger](https://dagger.io)** | Pipelines written as code, run in containers by an engine | You want isolated, repeatable builds with a build cache, in a programming language | You want plain commands in a YAML file on the host, with no container engine, and a scheduler and history built in |
 | **Make or [Task](https://taskfile.dev)** | A list of commands for a project | You only need named commands, with no history or schedule | You also want schedules, history and notifications. A TRUSS step can call `make` or `task`. |
-| **cron or a systemd timer** | Starts one command at a fixed time | One command at a fixed time is all you need | You want several steps in order, a history of runs, and to be told when one fails |
+| **cron or a systemd timer** | Starts one command at a fixed time | One command at a fixed time is all you need | You want several steps that wait for each other, a history you can read in the terminal or in Desktop, and a notice when one fails |
 
 ## What TRUSS does not do
 
-Know these before you choose. Where a gap is planned, [the milestone](MILESTONE.md)
-lists it.
+Know these before you choose. The gaps that are planned are listed in
+[Where TRUSS is going](overview.md#where-truss-is-going).
 
 - **No isolation.** Steps run in your shell with your environment. A flow can behave differently on
   another machine, because the tools and files differ. Running a step in a container is planned,
@@ -57,14 +56,16 @@ Keep your CI for what must run on every push. A CI step can run the same flow yo
 laptop, so both use the same commands:
 
 ```bash
-go install github.com/afri-bit/truss/cmd/truss@latest
+go install github.com/afri-bit/truss/cmd/truss@latest   # needs Go; or download a release
 truss run ci
 ```
 
 `truss run` needs no daemon and no account. The commands in the flow must exist on the CI machine.
-A ready-made setup step and test reports for CI are planned.
+A flow that declares `secrets` needs them in TRUSS's own [secret store](guide-variables.md) on that
+machine, because secrets cannot come from the CI's environment yet. A ready-made setup step and test
+reports for CI are planned.
 
 ## Next
 
 - [What TRUSS is](overview.md)
-- [Install](install.md), then the [Quick start](getting-started.md)
+- [Install](install.md) (prebuilt programs and `go install`), then the [Quick start](getting-started.md)

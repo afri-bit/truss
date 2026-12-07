@@ -37,7 +37,7 @@ several long pages to do one thing, and nothing explained how a run works as a w
 
 The maintainer asked for documentation that is pure user guidance. The site sections became Start
 here, Guides, Flow file, Commands and daemon, TRUSS Desktop, Concepts and Help (FR-005 changed
-accordingly), with 25 pages. The glossary, the architecture and the daemon HTTP API stay in `docs/`
+accordingly), with 26 pages. The glossary, the architecture and the daemon HTTP API stay in `docs/`
 for contributors and are no longer on the site. The flow file reference is split into pages, and
 every key states whether it is required. Acceptance now reads: `npm test` and
 `SYNC_STRICT=1 npm run build` in `site/` pass.

@@ -17,7 +17,7 @@ Dates below are when a release was made. 0.1.0 is the first release.
 ### Changed
 
 - Home page, README and overview use one story and one word  
-  The site's home page says "flows" where it said "pipelines" (title, hero, sample file, sample output, Desktop mock), the README states v0.3.0 as the latest release, starts its quick start with `truss init`, lists hooks, notifications and debugging among what you get, and drops hooks from the roadmap. The overview no longer says "workflow".
+  The site's home page says "flows" where it said "pipelines" (title, hero, sample file and output, Desktop mock). The README names v0.3.0 as the latest release and starts with `truss init`, and the roadmap no longer lists hooks, which shipped. The overview no longer says "workflow".
 
 ## [0.3.0] - 2026-12-01
 

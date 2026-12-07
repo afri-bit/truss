@@ -100,11 +100,11 @@ on 2026-11-25.
 
 | Capability | What it means | Spec | State |
 |---|---|---|---|
-| One vocabulary | "Flow" is the user-facing word everywhere: the file key `flow:` (`pipeline:` still accepted), CLI help and output, Desktop, docs. `truss pipelines` stays as an alias of `truss flows`; the API paths stay | `024-flow-vocabulary` | Implemented |
+| One vocabulary | "Flow" is the user-facing word everywhere: the file key `flow:` (`pipeline:` still accepted), CLI help and output, Desktop, docs. `truss pipelines` keeps its name (it lists the flows the daemon has registered; `truss flows` lists the project's); the API paths stay | `024-flow-vocabulary` | Implemented |
 | A neat command line | The commands keep their names; they gain the same flags everywhere (`--json`, `-f`, `-n`, `-q`, `--no-color`, `NO_COLOR`), one error format with a hint, "did you mean", grouped help, shell completion and a documented exit-code table | `025-cli-tidy` | Implemented |
 | Built-in variables | `TRUSS_PROJECT_DIR`, `TRUSS_FLOW`, `TRUSS_JOB`, `TRUSS_STEP`, `TRUSS_ATTEMPT`, `TRUSS_RUN_ID`, `TRUSS_TRIGGER`, `TRUSS_TEMP_DIR`, `TRUSS_OS`, `TRUSS_ARCH` in every run, local or daemon; `TRUSS_*` names are reserved; `${NAME}` expands environment variables in `dir`, `workdir` and `env` values; a project-wide `env` in `truss.yaml` | `026-builtin-variables` | Implemented |
 | Daemon configuration | `~/.truss/config.yaml` (address, max runs, history retention, timeouts, log size, notification defaults); flag over environment over file over default; `truss daemon config` shows each value and its source | `027-daemon-config` | Implemented |
-| Robust runs | A step is asked to stop before it is killed (`kill_timeout`); no step outlives a crashed daemon; `daemon stop --wait`; crash-safe state; one daemon per TRUSS home; bounded log and history size | `028-robust-runs` | Implemented |
+| Robust runs | A step is asked to stop before it is killed (`kill_timeout`); no step outlives a crashed daemon; `daemon stop --wait`; crash-safe state; one daemon per TRUSS home; bounded log and history size | `028-robust-runs` | Implemented (part; see the spec's "Not done") |
 | Local hooks | `on.file` starts a flow when files or folders change (polling, debounced); `on.run` starts a flow when another flow ends; both run in the daemon only | `029-local-hooks` | Implemented |
 | Notifications | `notify:` on failure, success, recovery or change, as a desktop notification, a webhook (Slack, Discord, Teams, generic) or a command | `030-notifications` | Implemented |
 | `truss init` | A wizard that writes `truss.yaml` and a first flow from a template, with a schedule, a hook or notifications; `--yes` for scripts | `031-truss-init` | Implemented |

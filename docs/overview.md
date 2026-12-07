@@ -39,7 +39,9 @@ no server for a team, no pull request checks and no containers.
 | Run work on your machine, by hand or on a schedule, and see how it went | TRUSS |
 | Build and test on every push, for the whole team | Your CI. It can call `truss run`, so the same flow runs on your laptop and in CI. |
 | Try GitHub Actions workflows locally | [act](https://github.com/nektos/act) |
-| Isolated, cached builds written in a programming language | [Dagger](https://dagger.io) |
+| Isolated builds with a build cache, written in a programming language | [Dagger](https://dagger.io) |
+| A list of commands for a project, without history or schedules | Make or [Task](https://taskfile.dev). A TRUSS step can call `make` or `task`. |
+| One command at a fixed time, nothing else | cron or a systemd timer |
 
 [TRUSS and other tools](compare.md) compares TRUSS with GitHub Actions, Jenkins, act, Dagger, Make
 and cron, and lists what TRUSS does not do.
@@ -63,7 +65,7 @@ These are planned and not available yet:
 - Install with Homebrew, Scoop or a one-line script.
 - Pass values from one step to the next.
 - Choose the shell of a step, so one file runs on every system.
-- Run TRUSS inside GitHub Actions and Jenkins.
+- A ready-made setup step and test reports for GitHub Actions and Jenkins. Today a CI step can run `truss run`.
 - Let an AI assistant run your flows, safely, through an MCP server.
 
 ## Where to start

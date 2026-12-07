@@ -91,9 +91,10 @@ The full comparison, with when to pick each tool, is in [TRUSS and other tools](
 - **A start in one command.** `truss init` asks a few questions and writes a project and a first flow.
 - **Jobs and dependencies.** Group steps into jobs, let steps and jobs wait for each other, run independent work in parallel.
 - **A daemon, like Docker's.** `truss daemon start` gives you a queue, a history and one API for every client.
+- **Concurrency you control.** Steps per run, runs per machine, and whether a flow may overlap itself.
 - **Cron that understands laptops.** Schedules live in the flow file. A job planned for 09:00 does not fire at 11:00 because you opened the lid late, unless you ask for a catch-up run.
-- **Hooks.** Start a flow when files change or when another flow ends.
-- **Notifications.** A desktop notification, a webhook (Slack, Discord, Teams) or a command when a run fails, succeeds or recovers.
+- **Hooks.** While the daemon runs, start a flow when files change or when another flow ends.
+- **Notifications.** A desktop notification, a webhook (Slack, Discord, Teams) or a command when a run fails, succeeds, recovers or changes.
 - **Debugging.** Look at one step and the environment it gets, and run only that step.
 - **Register what you want watched.** Your files stay in your projects; the daemon only remembers where they are and re-reads them when they change.
 - **TRUSS Desktop.** A dashboard, flow controls, step graphs and live logs, built into the same binary.
@@ -121,9 +122,10 @@ Or download a prebuilt binary for Linux, macOS or Windows (amd64 and arm64) from
 
 ### 1. Run a flow by hand
 
-In the folder of your project, `truss init` asks a few questions and writes the files below
-(`truss init --yes` takes every suggestion). Prefer to write them yourself? A project is a folder with
-a `truss.yaml` file that names it. Flows are files in `.truss/flows/`. Create the project file:
+In the folder of your project, `truss init` asks a few questions and writes a project and a first flow
+(`truss init --yes` takes every suggestion). To see what is in them, here are two small files written by
+hand. A project is a folder with a `truss.yaml` file that names it. Flows are files in `.truss/flows/`.
+Create the project file:
 
 ```yaml
 # truss.yaml
@@ -360,7 +362,7 @@ The same docs are also a website with search and a home page, built from `docs/`
 [`docs/MILESTONE.md`](docs/MILESTONE.md) holds what each release contains and what comes next.
 Roughly, in this order: packaging (Homebrew, Scoop, an install script), values passed between steps,
 a shell per step, and a setup step for CI; then `truss mcp` so an AI assistant can run your flows
-safely; later a runner per step (containers, then remote workers) and a daemon reachable beyond
+safely, an approval gate and deeper debugging (a shell in a step's environment, stepping); later a runner per step (containers, then remote workers) and a daemon reachable beyond
 localhost. Scope and order may change.
 
 ## Contributing
