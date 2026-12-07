@@ -191,14 +191,69 @@ The VS Code extension itself is not part of this release; v0.4.0 makes the API r
   point 2 (the system's own tool, no new dependency), so the ADR amends 0027. Which runs notify
   stays as 0027 says (only a `notify:` block); a tray setting such as "every failure" would
   revisit it too and is left to the ADR.
-- **Design and prototype** items deliver an ADR (Proposed), a short design note, and a prototype
-  that runs. A prototype is marked experimental, is not on the docs site and promises no
-  compatibility; turning it into a feature is a later release's spec.
+- **Design and prototype** items deliver an ADR (Proposed) and a design note
+  (`specs/NNN-<slug>/design.md`), merged into `main`, and a prototype that runs, in a draft pull
+  request on `task/<slug>-prototype` that is not merged in v0.4.0. The prototype promises no
+  compatibility and is not on the docs site; turning it into a feature is a later release's spec.
 - Opening a flow file in an editor: a `vscode://` link opens from the browser and needs nothing
   from the daemon. "Open with the default app" makes the daemon start a program the user did not
   declare as a step (constitution principle V), and the daemon may run with no display: it opens
   only a registered file, never a command from the request. Showing the content extends decision
   0010 (the file picker shows names only). Both get their own ADR.
+
+### Starting an item
+
+Each row is one branch (`feature/NNN-<slug>`, or `bugfix/` for the steady Desktop), one spec and
+one pull request, delivered with `/feature` at the row's tier. Take the next free spec number when
+the spec is written. Before the first line of code, read the row, the decisions above, and:
+
+- **A steady Desktop.** `route()` and `schedule()` in `internal/webui/assets/app.js`; specs 013,
+  014 and 018. Start from a browser test that selects text and waits for two refreshes. Settle:
+  repaint by diff or by skipping unchanged data. The event stream of the API item replaces the
+  polling later; do not wait for it.
+- **Desktop colours.** Being written in another session; do not start it again.
+- **The flow file at hand.** Decision 0010, `docs/daemon-api.md`, the Desktop flow page. Settle:
+  how the content is served (a new endpoint for registered files only, a size limit), the
+  `vscode://file/` link on each OS, and whether "open with the default app" is in (it needs its
+  own ADR and `security-reviewer`).
+- **A clean daemon API.** `docs/daemon-api.md`, `internal/api`, decisions 0003, 0011 and 0021.
+  Settle: what is kept as is in `/api/v1`, the event stream (server-sent events are the likely
+  choice: one way, standard library), the error codes, where the OpenAPI file lives and how a test
+  keeps it true. Needs the ADR that revisits 0021. The tray and the VS Code extension build on it.
+- **A tray icon.** Decisions 0004, 0008, 0013 and 0027, spec 011 (start at login), spec 030
+  (notifications). Needs the API item's event stream. Its ADR settles: the systray library (a new
+  dependency: ask the maintainer), one binary with cgo on macOS or a separate tray binary, how the
+  daemon knows the tray took a notification, and the "every failure" setting. Then the spec, then
+  code; update the glossary entry "TRUSS Desktop".
+- **A shell per step.** `internal/executor`, decision 0002, `.claude/rules/execution-safety.md`.
+  Settle: the default when `shell` is absent (today's behaviour must not change), how a command
+  is passed to each shell (quoting, `cmd` /S /C, `pwsh -Command`), exit codes, and what
+  `truss validate` says about a shell missing on this host. Run `portability-reviewer`.
+- **Data between steps.** Decision 0023 (`${NAME}`), spec 026. Settle: the file format (`NAME=value`
+  and multi-line values), name rules, size limits, how a value from a secret stays redacted, and
+  how outputs show in the run log and `truss flows show`.
+- **Packaging.** `.github/workflows/release.yml`, decision 0014. Waits for the tray ADR's binary
+  choice. Anything that publishes, signs or costs money: ask the maintainer first.
+- **CI integration.** `docs/cli.md`, decisions 0018 and 0022. Settle: `--job`, the log-group
+  markers per CI, the JUnit and JSON result files, secrets read from the environment, and where
+  the `setup-truss` action lives (this repository or its own).
+- **SDK: design and prototype.** The maintainer's question: how a program runs the steps of a flow
+  through an SDK. The design note compares the three shapes in the row, picks the first language,
+  and keeps the SDK free of Go internals (it talks to the daemon API or writes flow files).
+- **Containers: design and prototype.** The maintainer's example: a step on the host, the next ones
+  in a container with the same workspace and context, then back on the host. Read the "Per-step
+  platforms" roadmap item below. The design note settles what "context" carries (workspace,
+  variables, step outputs, secrets), file ownership and paths on Linux, macOS and Windows, image
+  choice, and cancellation. Builds on a shell per step and data between steps.
+
+### Release checklist
+
+- [ ] Every row is Implemented, or moved to v0.5.0 by the maintainer.
+- [ ] The design items have their ADR and design note merged and their prototype pull request open.
+- [ ] CI is green on Linux, macOS and Windows; the tray is tried by hand on each OS with a display.
+- [ ] `release/0.4.0`: version in `go.mod`, `cmd/truss` and `internal/webui/VERSION`; `[Unreleased]`
+  becomes `[0.4.0]`; the release check passes.
+- [ ] `release/0.4.0` is merged into `main` through a pull request, then the maintainer pushes the tag.
 
 ### Not in v0.4.0
 
