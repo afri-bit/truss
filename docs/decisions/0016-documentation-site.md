@@ -1,6 +1,6 @@
 # 0016. Documentation site
 
-- Status: Accepted
+- Status: Accepted; the palette is superseded by [ADR 0028](0028-truss-amber-on-warm-stone.md)
 - Date: 2026-11-16
 
 ## Context
