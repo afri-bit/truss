@@ -16,6 +16,8 @@ Dates below are when a release was made. 0.1.0 is the first release.
 
 ### Changed
 
+- Desktop no longer rebuilds a page on every refresh  
+  Text you selected stays selected, panels keep their scroll, and only the parts that changed are repainted. While text is selected, that part of the page waits until you let go (specs/033-desktop-steady-refresh).
 - Home page, README and overview use one story and one word  
   The site's home page says "flows" where it said "pipelines" (title, hero, sample file and output, Desktop mock). The README names v0.3.0 as the latest release and starts with `truss init`, and the roadmap no longer lists hooks, which shipped. The overview no longer says "workflow".
 - A fresher amber for Desktop, the docs and the logo  
