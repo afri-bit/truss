@@ -83,6 +83,7 @@ test("text selected while a run is live stays selected", async () => {
     await twoTicks(page);
     assert.equal(await selected(page), text);
     assert.equal(await kept(page, "h1"), "mine", "the run page was rebuilt under a selection");
+    assert.match(await page.locator("#log-count").textContent(), /\d+ lines?/, "the log's line count was wiped by a refresh");
   } finally {
     await d.call("POST", `/runs/${run.id}/cancel`).catch(() => {});
     await d.waitRun(run.id).catch(() => {});

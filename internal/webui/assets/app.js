@@ -965,7 +965,7 @@ function paintLog() {
   const pre = document.getElementById("log");
   if (!pre) return;
   // Nothing new, or the reader is selecting: leave the log (and its scroll) as it is.
-  const sig = [logState.text.length, logState.done, logState.query, logState.step, logState.status, JSON.stringify(logState.open)].join("|");
+  const sig = [logState.text.length, logState.done, logState.query, logState.step, JSON.stringify(logState.status), logState.ids.join(","), JSON.stringify(logState.open)].join("|");
   if (pre.dataset.sig === sig || textSelected(pre)) { logState.focusSec = ""; return; }
   pre.dataset.sig = sig;
   const q = logState.query.toLowerCase();
@@ -1100,7 +1100,7 @@ views.run = {
             icon("terminal", "sm"),
             h("strong", null, "Log"),
             logState.step ? h("span", { class: "filterchip" }, `step ${logState.step}`, h("button", { onclick: () => select(logState.step), "aria-label": "Show all" }, "Show all")) : h("span", null, "whole run"),
-            h("span", { id: "log-count", class: "mono" }),
+            h("span", { id: "log-count", class: "mono", "data-keep": "" }),
             h("span", { class: "spacer" }),
             h("input", { type: "search", id: "log-find", placeholder: "Find in log", "aria-label": "Find in log", value: logState.query, oninput: (e) => { logState.query = e.target.value; paintLog(); } }),
             h("button", { type: "button", id: "log-expand", title: "Open every card", "aria-label": "Open every card", onclick: () => setAllOpen(true) }, icon("expand", "sm")),
