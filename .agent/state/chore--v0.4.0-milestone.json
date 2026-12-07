@@ -4,7 +4,7 @@
   "tier": 0,
   "branch": "chore/v0.4.0-milestone",
   "status": "in_review",
-  "step": "milestone written; independent review",
+  "step": "review approved; PR",
   "steps_done": [],
   "requirements": [],
   "specs": [],
@@ -14,5 +14,5 @@
   "next_actions": [],
   "pr": null,
   "created": "2026-12-07T16:43:05Z",
-  "updated": "2026-12-07T16:43:05Z"
+  "updated": "2026-12-07T16:44:54Z"
 }
