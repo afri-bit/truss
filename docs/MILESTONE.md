@@ -145,7 +145,7 @@ Scope agreed with the maintainer on 2026-12-07. Spec numbers are given when each
 | A steady Desktop | A refresh no longer rebuilds the page: selected text, scroll inside panels and open sections stay. Only what changed is repainted; nothing is repainted while text is selected. Today every refresh (1.5 s by default) rebuilds the view, so selected text is lost and parts of the page jump | `desktop-steady-refresh` | 1 (bug) | Planned |
 | The flow file at hand | A flow's page shows its file: the path as a link, the content read-only with line numbers, "Copy path", and "Open in editor" (VS Code link, or the system's default app). The daemon shows only files that are registered | `open-flow-file` | 2 (daemon API) | Planned |
 | A clean daemon API | The API the CLI, Desktop and a coming VS Code extension share: `flows` paths beside `pipelines` (revisits decision 0021; new ADR), an event stream so clients stop polling, one error shape with codes, a machine-readable description (OpenAPI), and a written compatibility promise for `/api/v1`. Desktop moves to the event stream | `daemon-api-v1` | 2 | Planned |
-| A tray icon | `truss tray`: an icon that shows whether the daemon runs and how the last runs went, a menu to open Desktop, run or pause a flow and start or stop the daemon, and the notifications that `notify:` declares, like Docker Desktop. A separate process (its command or binary name follows its ADR), client of the daemon API; started at login when a desktop session exists. See Decisions | `tray-icon` | 2 (new dependency) | Planned |
+| A tray icon | Like Docker Desktop: an icon that shows whether the daemon runs and how the last runs went, a menu to open TRUSS Desktop, run or pause a flow and start or stop the daemon, and the desktop notifications of runs. `truss desktop` opens TRUSS Desktop as today and also starts the tray where there is a display (`--no-tray` skips it); the tray also starts at login on a desktop. See Decisions | `tray-icon` | 2 (new dependency, CLI) | Planned |
 | A shell per step | `shell: bash \| sh \| pwsh \| powershell \| cmd` on a step, a job or the flow, so one flow can mix shells and says which shell each step needs. A shell that is not installed fails the step with a clear error before it starts | `shell-per-step` | 2 (execution) | Planned |
 | Data between steps | A step writes `NAME=value` to `$TRUSS_OUTPUT`; steps and jobs that `needs` it see the value | `step-outputs` | 2 (schema, run log) | Planned |
 | Packaging | Homebrew, Scoop, a tested `go install`, an install script with checksums; release builds for each OS; the macOS build setup follows the tray ADR (see Decisions) | `packaging` | 2 (releases) | Planned |
@@ -168,16 +168,24 @@ The VS Code extension itself is not part of this release; v0.4.0 makes the API r
 - The four items planned earlier for v0.4.0 (packaging, data between steps, a shell per step, CI
   integration) stay in it, beside the new ones. It is a large release; an item that is not ready
   moves to v0.5.0 rather than holding the tag.
-- **Tray icon (proposed, to be confirmed in its ADR).** The tray is its own process, `truss tray`,
-  not part of the daemon. The daemon runs headless (a login service, a server, CI) and must keep
-  working with no display; a tray needs a desktop session and, on macOS, the main thread and cgo.
-  `truss tray` talks to the daemon over its API like Desktop does, exits with a message where
-  there is no display, and is started at login only on a desktop. It shows the notifications a
-  flow's `notify:` block declares (decision 0027); notifying of every run without one would
-  revisit 0027 and is for the ADR to decide. It needs a new dependency (a systray library) and
-  cgo on macOS. Decision 0013 keeps releases free of cgo, so the ADR chooses between a macOS
-  `truss` binary built with cgo (daemon included) on a macOS runner and a separate `truss-tray`
-  binary.
+- **Command names stay.** `truss dashboard` is the terminal dashboard and `truss desktop` opens
+  TRUSS Desktop, as today; there is no `truss gui`. The tray is part of TRUSS Desktop:
+  `truss desktop` starts it when a display exists and it is not running yet, `--no-tray` skips
+  it, and on a machine without a display `truss desktop` behaves as today. A packaged window,
+  later, replaces the browser tab behind the same command. Nothing released changes meaning.
+- **Tray icon (proposed, to be confirmed in its ADR).** The tray is its own process, not part of
+  the daemon. The daemon runs headless (a login service, a server, CI) and must keep working with
+  no display; a tray needs a desktop session and, on macOS, the main thread and cgo. The tray
+  talks to the daemon over its API like the web pages do and exits with a message where there
+  is no display. It needs a new dependency (a systray library) and cgo on macOS. Decision 0013
+  keeps releases free of cgo, so the ADR chooses between a macOS `truss` binary built with cgo
+  (daemon included) on a macOS runner and a separate tray binary.
+- **Notifications through the tray (proposed, same ADR).** When a run ends and its flow's
+  `notify:` asks for a desktop notification, the daemon hands it to the tray if one is
+  connected; the tray shows it as TRUSS, and a click opens the run in TRUSS Desktop. Without a
+  tray the daemon uses the OS tools of v0.3.0, so nothing is lost and nothing shows twice. Which
+  runs notify stays as decision 0027 says (only a `notify:` block); a tray setting such as
+  "every failure" would revisit 0027 and is left to the ADR.
 - **Design and prototype** items deliver an ADR (Proposed), a short design note, and a prototype
   that runs. A prototype is marked experimental, is not on the docs site and promises no
   compatibility; turning it into a feature is a later release's spec.
