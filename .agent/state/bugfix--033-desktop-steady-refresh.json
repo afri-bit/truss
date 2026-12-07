@@ -3,8 +3,8 @@
   "title": "A steady Desktop",
   "tier": 1,
   "branch": "bugfix/033-desktop-steady-refresh",
-  "status": "in_progress",
-  "step": "review findings fixed; delta review next",
+  "status": "in_review",
+  "step": "reviewed; PR open",
   "steps_done": [],
   "requirements": [],
   "specs": [
@@ -16,5 +16,5 @@
   "next_actions": [],
   "pr": null,
   "created": "2026-12-07T23:25:37Z",
-  "updated": "2026-12-07T23:49:49Z"
+  "updated": "2026-12-07T23:58:01Z"
 }
