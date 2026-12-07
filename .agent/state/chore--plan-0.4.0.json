@@ -3,8 +3,8 @@
   "title": "Plan for v0.4.0",
   "tier": 0,
   "branch": "chore/plan-0.4.0",
-  "status": "in_progress",
-  "step": "plan written; review next",
+  "status": "in_review",
+  "step": "reviewed (reviewer, spec-reviewer, delta); PR open",
   "steps_done": [],
   "requirements": [],
   "specs": [],
@@ -14,5 +14,5 @@
   "next_actions": [],
   "pr": null,
   "created": "2026-12-07T23:21:21Z",
-  "updated": "2026-12-07T23:21:21Z"
+  "updated": "2026-12-07T23:25:04Z"
 }
