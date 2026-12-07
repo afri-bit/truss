@@ -1,0 +1,43 @@
+---
+import { url } from '../lib/url';
+const fits = [
+  {
+    title: 'Next to GitHub Actions or Jenkins',
+    body: 'Run and fix a flow here first, with no push and no queue. Your CI can call truss run, so your laptop and your CI run the same commands.',
+  },
+  {
+    title: 'Compared with act and Dagger',
+    body: 'act runs GitHub Actions workflows locally. Dagger runs pipelines written as code in containers. TRUSS runs plain commands from a YAML file in your own shell, and adds a scheduler, a history and notifications.',
+  },
+  {
+    title: 'More than cron or Make',
+    body: 'Several steps in order, a history of every run, and a notice when one fails. A step can still call make.',
+  },
+];
+---
+<section class="sec fit" id="fit" aria-labelledby="fit-h">
+  <div class="wrap">
+    <h2 id="fit-h">Not a CI service</h2>
+    <p class="lead">
+      TRUSS runs the work that belongs on your machine: builds, syncs, backups, reports. Keep your CI for what
+      must run on every push.
+    </p>
+    <div class="grid3">
+      {
+        fits.map((f) => (
+          <div class="card">
+            <h3>{f.title}</h3>
+            <p>{f.body}</p>
+          </div>
+        ))
+      }
+    </div>
+    <p class="fit__limits">
+      What TRUSS does not do: isolate steps in containers, serve a team from one shared server, run matrix
+      builds. The comparison says when to pick each tool.
+    </p>
+    <div class="btn-row">
+      <a class="btn btn--secondary" href={url('docs/compare/')}>TRUSS and other tools</a>
+    </div>
+  </div>
+</section>

@@ -6,8 +6,8 @@
 
 <p align="center">
   <strong>Flows that live on your machine.</strong><br>
-  Write one YAML file, run it by hand or on a schedule,<br>
-  and watch it from the terminal or from TRUSS Desktop.
+  Write one YAML file. Run it by hand, on a schedule or when files change,<br>
+  and see every run from the terminal or from TRUSS Desktop.
 </p>
 
 <p align="center">
@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="#why-truss">Why TRUSS</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/pipeline-reference.md">Flow file</a> ·
   <a href="docs/cli.md">Commands</a> ·
@@ -25,7 +26,7 @@
   <a href="docs/architecture.md">Architecture</a>
 </p>
 
-> **Status:** [v0.2.0](docs/MILESTONE.md) is the latest release (v0.1.0 was the first). The flow file, the CLI and the daemon API may still change before 1.0.
+> **Status:** [v0.3.0](docs/MILESTONE.md) is the latest release. The flow file, the CLI and the daemon API may still change before 1.0.
 
 <p align="center">
   <img src="docs/images/desktop-dashboard.png" alt="TRUSS Desktop dashboard" width="900">
@@ -47,37 +48,55 @@
 
 ## Why TRUSS
 
-Pipelines are software, but they are rarely developed like software.
+TRUSS is for work that belongs on your machine: a build, a sync, a backup, a report, a check. You
+describe it once in a YAML file. TRUSS runs it in your own shell, by hand, on a schedule or when
+files change, keeps every run, and tells you when one fails. One program. No server to set up, no
+account, no container engine.
 
-- **Slow feedback.** You commit and push, then wait in a CI queue just to find out whether a single command works.
-- **Locked to one platform.** A pipeline written for GitHub Actions, GitLab CI, Jenkins, or Azure Pipelines only runs there. Moving platforms means rewriting it.
-- **Hard to debug.** Failures happen on a remote runner you can't step into, with an environment you can't easily reproduce.
-- **Implicit behavior.** It is often unclear what runs, in what order, with which environment, and why it failed.
+It is **not a CI service**. Use it next to your CI, not instead of it.
 
-TRUSS treats a pipeline (in TRUSS: a flow) as an executable artifact rather than platform configuration. The same definition runs locally while you work on it and unchanged wherever it is deployed.
+| If you use | You may want TRUSS because |
+|---|---|
+| **GitHub Actions** or **Jenkins** | You can run and fix the work on your machine first, with no push and no queue. Work that is yours alone needs no server, no runner and no repository. |
+| **[act](https://github.com/nektos/act)** | act runs GitHub Actions workflows locally. TRUSS has its own flow file, and adds a scheduler, a history and notifications, which act does not. |
+| **[Dagger](https://dagger.io)** | Dagger runs pipelines written as code in containers. TRUSS runs plain commands in a YAML file on the host, with nothing but the binary to install. |
+| **cron** or **Make** | You want several steps in order, a history of runs, and a notice when one fails. A step can still call `make`. |
 
 ```mermaid
 flowchart LR
-    subgraph today["Today: CI-driven loop"]
+    subgraph today["Without: wait for a remote runner"]
         direction LR
         a1[Edit] --> a2[Commit] --> a3[Push] --> a4[Wait for CI] --> a5[Discover failure]
         a5 -.->|repeat| a1
     end
-    subgraph withtruss["With TRUSS: local loop"]
+    subgraph withtruss["With TRUSS: a loop on your machine"]
         direction LR
-        b1[Edit] --> b2[Run locally] --> b3[Observe] --> b4[Fix]
+        b1[Edit] --> b2[Run it here] --> b3[See which step failed] --> b4[Fix]
         b4 -.->|repeat| b1
     end
 ```
 
+### What TRUSS does not do
+
+- **No isolation.** Steps run in your shell with your environment. Containers per step are planned, not built.
+- **Not a team server.** The daemon listens on this machine only. No webhooks from GitHub, no pull request checks.
+- **One shell per system.** A `run` string is for the system's shell, so a flow may need changes to run on another system.
+- **No matrix builds or artifacts,** and no values passed between steps yet.
+
+The full comparison, with when to pick each tool, is in [TRUSS and other tools](docs/compare.md).
+
 ## What you get
 
 - **Local first.** `truss run` executes a flow right where you are. No server, no account, no push.
-- **Jobs and dependencies.** Group steps into jobs, let jobs wait for each other, run independent work in parallel.
-- **A daemon, like Docker's.** `truss daemon start` gives you a queue, a history and one API for every client.
-- **Cron that understands laptops.** Schedules live in the flow file. A job planned for 09:00 does not fire at 11:00 because you opened the lid late, unless you ask for a catch-up run.
-- **Register what you want watched.** Your files stay in your projects; the daemon only remembers where they are and re-reads them when they change.
+- **A start in one command.** `truss init` asks a few questions and writes a project and a first flow.
+- **Jobs and dependencies.** Group steps into jobs, let steps and jobs wait for each other, run independent work in parallel.
+- **A built-in daemon.** `truss daemon start` starts a background service that watches your schedules and hooks, makes sure each flow runs when it should, and keeps the queue, the history and one API for every client.
 - **Concurrency you control.** Steps per run, runs per machine, and whether a flow may overlap itself.
+- **Schedules that survive a sleeping laptop.** Schedules live in the flow file. A run planned for 09:00 does not fire at 11:00 because you opened the lid late, unless you ask for a catch-up run.
+- **Hooks.** While the daemon runs, start a flow when files change or when another flow ends.
+- **Notifications.** A desktop notification, a webhook (Slack, Discord, Teams) or a command when a run fails, succeeds, recovers or changes.
+- **Debugging.** Look at one step and the environment it gets, and run only that step.
+- **Register what you want watched.** Your files stay in your projects; the daemon only remembers where they are and re-reads them when they change.
 - **TRUSS Desktop.** A dashboard, flow controls, step graphs and live logs, built into the same binary.
 - **One small binary.** Go standard library plus a YAML parser. Linux, macOS and Windows.
 
@@ -103,8 +122,10 @@ Or download a prebuilt binary for Linux, macOS or Windows (amd64 and arm64) from
 
 ### 1. Run a flow by hand
 
-A project is a folder with a `truss.yaml` file that names it. Flows are files in
-`.truss/flows/`. Create the project file:
+In the folder of your project, `truss init` asks a few questions and writes a project and a first flow
+(`truss init --yes` takes every suggestion). To see what is in them, here are two small files written by
+hand. A project is a folder with a `truss.yaml` file that names it. Flows are files in `.truss/flows/`.
+Create the project file:
 
 ```yaml
 # truss.yaml
@@ -203,9 +224,9 @@ $ truss desktop
 | **2. With the daemon** | `truss daemon start` | the CLI: `register`, `trigger`, `runs`, `logs`, `cancel`, ... | Yes: schedules, queue, history. |
 | **3. With the daemon and Desktop** | `truss daemon start`, then `truss desktop` | the same runs, seen and controlled in the browser | Yes, same state as path 2. |
 
-The daemon is the server, like Jenkins or Docker's engine. It is always started on its own
-and stays in the background. Desktop and the CLI are clients: without a daemon Desktop shows
-nothing, and neither client starts or stops it.
+The daemon is TRUSS's background service. You start it once and it stays in the background: it
+watches schedules and hooks, starts each flow when it is due and keeps the history. Desktop and the
+CLI are its clients: without a daemon Desktop shows nothing, and neither client starts or stops it.
 
 Path 1 is deliberately separate. `truss run` executes in your shell with your environment, needs
 no server, and behaves the same in CI. If you want a run to appear in the history and in Desktop,
@@ -263,6 +284,10 @@ conditions. A file has `steps` or `jobs`, never both. Every field is described i
 
 | | Command | |
 |---|---|---|
+| **Start** | `truss init [--yes]` | Set up a project here with a first flow, by answering a few questions |
+| | `truss flows new [<name>]` | Add another flow to the project |
+| **Look** | `truss status` | One screen: project, daemon, flows, latest run |
+| | `truss flows` | The flows of this project, and whether the daemon has them |
 | **Run here** | `truss run <name\|path> [--track]` | Run a flow now; with no argument it is an error that lists the flows. `--track` also reports it to the daemon |
 | **Debug** | `truss flows show <name\|path> <step>` | One step: its command, its neighbours and a table of the environment it can use (secrets as `set` or `missing`) |
 | | `truss run <name\|path> --step <id>` \| `--from <id>` | Run one step, or a step and what needs it (`--with-needs`, `--env NAME=VALUE`); the saved run log stays |
@@ -289,7 +314,7 @@ Details and exit codes: [command line reference](docs/cli.md).
 
 ```mermaid
 flowchart LR
-    yaml[/"pipeline files in .truss/flows/"/]
+    yaml[/"flow files in .truss/flows/"/]
     cli["truss CLI"]
     desktop["TRUSS Desktop"]
     subgraph daemon["truss daemon"]
@@ -317,6 +342,7 @@ The full map is in [docs/architecture.md](docs/architecture.md).
 | Read this | When you want to |
 |---|---|
 | [What TRUSS is](docs/overview.md) | Know what it does and when to use it |
+| [TRUSS and other tools](docs/compare.md) | Decide between TRUSS, GitHub Actions, Jenkins, act, Dagger, Make or cron |
 | [Install](docs/install.md) and [Quick start](docs/getting-started.md) | Install it and run a first flow, then a scheduled one, in five minutes |
 | Guides: [schedules](docs/guide-schedules.md), [hooks](docs/guide-hooks.md), [notifications](docs/guide-notifications.md), [variables and secrets](docs/guide-variables.md), [debugging](docs/guide-debugging.md), [the command line](docs/cli-guide.md), [Windows, macOS and Linux](docs/guide-platforms.md) | Do one thing, step by step |
 | [Flow file reference](docs/pipeline-reference.md) | Know every key of the YAML, and which are required: [project](docs/ref-project.md), [steps and jobs](docs/ref-steps.md), [triggers](docs/ref-triggers.md), [notify](docs/ref-notify.md), [variables and secrets](docs/ref-env.md) |
@@ -333,10 +359,11 @@ The same docs are also a website with search and a home page, built from `docs/`
 
 ## Roadmap
 
-[`docs/MILESTONE.md`](docs/MILESTONE.md) holds what each release contains and what comes next: further
-debugging (a shell in a step's environment, stepping), hooks, `truss mcp` for agents, a runner per
-step (containers, then remote workers) and a daemon reachable beyond localhost. Scope and order may
-change.
+[`docs/MILESTONE.md`](docs/MILESTONE.md) holds what each release contains and what comes next.
+Roughly, in this order: packaging (Homebrew, Scoop, an install script), values passed between steps,
+a shell per step, and a setup step for CI; then `truss mcp` so an AI assistant can run your flows
+safely, an approval gate and deeper debugging (a shell in a step's environment, stepping); later a runner per step (containers, then remote workers) and a daemon reachable beyond
+localhost. Scope and order may change.
 
 ## Contributing
 

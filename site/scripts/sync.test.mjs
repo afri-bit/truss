@@ -9,7 +9,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'sync.mjs');
-const PAGES = ['overview', 'install', 'getting-started', 'guide-schedules', 'guide-hooks', 'guide-notifications', 'guide-variables', 'guide-debugging', 'cli-guide', 'guide-platforms', 'pipeline-reference', 'ref-project', 'ref-steps', 'ref-triggers', 'ref-notify', 'ref-env', 'cli', 'daemon', 'desktop', 'desktop-dashboard', 'desktop-flows', 'desktop-runs', 'desktop-monitor', 'how-a-run-works', 'troubleshooting'];
+const PAGES = ['overview', 'compare', 'install', 'getting-started', 'guide-schedules', 'guide-hooks', 'guide-notifications', 'guide-variables', 'guide-debugging', 'cli-guide', 'guide-platforms', 'pipeline-reference', 'ref-project', 'ref-steps', 'ref-triggers', 'ref-notify', 'ref-env', 'cli', 'daemon', 'desktop', 'desktop-dashboard', 'desktop-flows', 'desktop-runs', 'desktop-monitor', 'how-a-run-works', 'troubleshooting'];
 
 // A repository with the files sync reads. `page` is the body of docs/getting-started.md.
 function fixture(page) {

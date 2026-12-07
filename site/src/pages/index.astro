@@ -6,6 +6,7 @@ import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
 import Moment from '../components/Moment.astro';
 import Ways from '../components/Ways.astro';
+import Fit from '../components/Fit.astro';
 import Schedule from '../components/Schedule.astro';
 import DesktopSection from '../components/DesktopSection.astro';
 import Install from '../components/Install.astro';
@@ -14,9 +15,9 @@ import { url } from '../lib/url';
 import sans400 from '../assets/fonts/ibm-plex-sans-latin-400-normal.woff2?url';
 import sans600 from '../assets/fonts/ibm-plex-sans-latin-600-normal.woff2?url';
 
-const title = 'TRUSS: local pipeline runner for developers';
+const title = 'TRUSS: run your flows on your own machine';
 const description =
-  'TRUSS runs pipelines from one YAML file on your own machine, by hand or on a schedule, with a command line, a local daemon and TRUSS Desktop. One binary for Linux, macOS and Windows.';
+  'TRUSS runs your flows from one YAML file on your own machine: by hand, on a schedule or when files change. Not a CI service. One binary for Linux, macOS and Windows.';
 const canonical = new URL(url(), Astro.site ?? 'https://afri-bit.github.io').href;
 ---
 
@@ -44,6 +45,7 @@ const canonical = new URL(url(), Astro.site ?? 'https://afri-bit.github.io').hre
       <Hero />
       <Moment />
       <Ways />
+      <Fit />
       <Schedule />
       <DesktopSection />
       <Install />
