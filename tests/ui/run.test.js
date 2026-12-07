@@ -46,6 +46,8 @@ test("run page: the log is one collapsible card per step", async () => {
   const run = await d.call("POST", "/pipelines/ok/runs");
   await d.waitRun(run.id);
   await page.evaluate((id) => { location.hash = "#/runs/" + id; }, run.id);
+  // The previous test's run page also has five cards: wait for this run's page first.
+  await page.locator("h1", { hasText: run.id }).waitFor();
   await page.locator("#log details.sec").first().waitFor();
   await poll(async () => (await page.locator("#log details.sec").count()) === 5, "setup, three steps and the summary");
 
