@@ -9,6 +9,16 @@ Dates below are when a release was made. 0.1.0 is the first release.
 
 ## [Unreleased]
 
+### Added
+
+- TRUSS and other tools: why TRUSS, and when not  
+  A new page in the docs (Start here) compares TRUSS with GitHub Actions, Jenkins, act, Dagger, Make and cron, says when to pick each, lists what TRUSS does not do (no isolation, no team server, one shell per system, no matrix builds or artifacts), and shows how to call `truss run` from your CI. The README's "Why TRUSS" and the home page ("Not a CI service") say the same in short.
+
+### Changed
+
+- Home page, README and overview use one story and one word  
+  The site's home page says "flows" where it said "pipelines" (title, hero, sample file, sample output, Desktop mock), the README states v0.3.0 as the latest release, starts its quick start with `truss init`, lists hooks, notifications and debugging among what you get, and drops hooks from the roadmap. The overview no longer says "workflow".
+
 ## [0.3.0] - 2026-12-01
 
 Set it and forget it: robust runs, hooks on file changes, notifications, built-in variables, a daemon config file, one vocabulary (flow), a neater command line, `truss init` and user documentation.

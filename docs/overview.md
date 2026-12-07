@@ -1,8 +1,8 @@
 # What TRUSS is
 
-TRUSS runs your workflows on your own machine: by hand, on a schedule, when files change, or after
-another workflow. It remembers every run. A workflow is a **flow**: a YAML file of steps, each
-step a command for your system's shell.
+TRUSS runs your automation on your own machine: by hand, on a schedule, when files change, or after
+another flow. It remembers every run. The unit is a **flow**: a YAML file of steps, each step a
+command for your system's shell. One program, no server to set up, no account.
 
 ```yaml
 # .truss/flows/backup.yaml
@@ -30,13 +30,19 @@ steps:
 
 ## Is TRUSS the right tool?
 
+TRUSS is for work that belongs on your machine: a build, a sync, a backup, a report, a check. You
+run it by hand or let the daemon run it, and you see how it went. It is not a CI service: it has
+no server for a team, no pull request checks and no containers.
+
 | You want to | Use |
 |---|---|
-| Run a build, sync, backup or report on your machine, by hand or on a schedule, and see how it went | TRUSS |
-| Build and test on every push, on GitHub's or Jenkins' machines | Your CI. It can call `truss run`, so the same flow runs on your laptop and in CI. |
-| Run GitHub Actions workflows locally | [act](https://github.com/nektos/act) |
-| A list of commands for a project, without history or schedules | Make or [Task](https://taskfile.dev). A TRUSS step can call `make` or `task`. |
-| One command at a fixed time, nothing else | cron or a systemd timer |
+| Run work on your machine, by hand or on a schedule, and see how it went | TRUSS |
+| Build and test on every push, for the whole team | Your CI. It can call `truss run`, so the same flow runs on your laptop and in CI. |
+| Try GitHub Actions workflows locally | [act](https://github.com/nektos/act) |
+| Isolated, cached builds written in a programming language | [Dagger](https://dagger.io) |
+
+[TRUSS and other tools](compare.md) compares TRUSS with GitHub Actions, Jenkins, act, Dagger, Make
+and cron, and lists what TRUSS does not do.
 
 ## The words
 
@@ -64,6 +70,7 @@ These are planned and not available yet:
 
 | To | Read |
 |---|---|
+| Decide whether TRUSS fits | [TRUSS and other tools](compare.md) |
 | Install TRUSS | [Install](install.md) |
 | Run your first flow in five minutes | [Quick start](getting-started.md) |
 | Do one thing: a schedule, a hook, a notification, a secret | The guides, starting with [schedules](guide-schedules.md) |
