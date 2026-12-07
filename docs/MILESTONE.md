@@ -171,8 +171,11 @@ The VS Code extension itself is not part of this release; v0.4.0 makes the API r
 - **Command names stay.** `truss dashboard` is the terminal dashboard and `truss desktop` opens
   TRUSS Desktop, as today; there is no `truss gui`. The tray is part of TRUSS Desktop:
   `truss desktop` starts it when a display exists and it is not running yet, `--no-tray` skips
-  it, and on a machine without a display `truss desktop` behaves as today. A packaged window,
-  later, replaces the browser tab behind the same command. Nothing released changes meaning.
+  it, and on a machine without a display `truss desktop` behaves as today. `--no-open` and
+  `--demo` do not start the tray, so a script that reads the address gets no extra process. The
+  tray runs detached and outlives the command. A packaged window, if one comes, would open behind
+  the same command. Nothing released changes meaning. The glossary entry "TRUSS Desktop" grows to
+  include the tray with the tray spec.
 - **Tray icon (proposed, to be confirmed in its ADR).** The tray is its own process, not part of
   the daemon. The daemon runs headless (a login service, a server, CI) and must keep working with
   no display; a tray needs a desktop session and, on macOS, the main thread and cgo. The tray
@@ -183,9 +186,11 @@ The VS Code extension itself is not part of this release; v0.4.0 makes the API r
 - **Notifications through the tray (proposed, same ADR).** When a run ends and its flow's
   `notify:` asks for a desktop notification, the daemon hands it to the tray if one is
   connected; the tray shows it as TRUSS, and a click opens the run in TRUSS Desktop. Without a
-  tray the daemon uses the OS tools of v0.3.0, so nothing is lost and nothing shows twice. Which
-  runs notify stays as decision 0027 says (only a `notify:` block); a tray setting such as
-  "every failure" would revisit 0027 and is left to the ADR.
+  tray the daemon uses the OS tools of v0.3.0, so nothing is lost and nothing shows twice (the
+  ADR says how the daemon knows the tray took it). The delivery path revisits decision 0027
+  point 2 (the system's own tool, no new dependency), so the ADR amends 0027. Which runs notify
+  stays as 0027 says (only a `notify:` block); a tray setting such as "every failure" would
+  revisit it too and is left to the ADR.
 - **Design and prototype** items deliver an ADR (Proposed), a short design note, and a prototype
   that runs. A prototype is marked experimental, is not on the docs site and promises no
   compatibility; turning it into a feature is a later release's spec.
