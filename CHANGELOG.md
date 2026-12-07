@@ -18,6 +18,8 @@ Dates below are when a release was made. 0.1.0 is the first release.
 
 - Home page, README and overview use one story and one word  
   The site's home page says "flows" where it said "pipelines" (title, hero, sample file and output, Desktop mock). The README names v0.3.0 as the latest release and starts with `truss init`, and the roadmap no longer lists hooks, which shipped. The overview no longer says "workflow".
+- A fresher amber for Desktop, the docs and the logo  
+  TRUSS Desktop, the docs and the logo use TRUSS Amber `#f5a524` on warm stone instead of the muted amber on blue-grey graphite, in both the dark and the light theme. The logo is a darker amber on light backgrounds so it stays visible (specs/017-docs-site, ADR 0028).
 
 ## [0.3.0] - 2026-12-01
 

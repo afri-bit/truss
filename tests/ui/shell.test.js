@@ -146,7 +146,11 @@ test("settings menu: theme and density stay open, persist, and Escape returns fo
     await page.reload();
     await page.locator("h1", { hasText: "Dashboard" }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark", "theme persists");
-    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(12, 14, 18)");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(11, 10, 9)");
+    const markColor = () => page.evaluate(() => getComputedStyle(document.querySelector(".brand-mark")).color);
+    assert.equal(await markColor(), "rgb(245, 165, 36)", "the logo mark is amber in the dark theme");
+    await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+    assert.equal(await markColor(), "rgb(194, 106, 0)", "the logo mark is a darker amber in the light theme");
     assert.deepEqual(page.problems, []);
   } finally {
     await page.context().close();
