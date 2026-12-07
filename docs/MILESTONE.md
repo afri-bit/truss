@@ -225,7 +225,8 @@ the spec is written. Before the first line of code, read the row, the decisions 
   dependency: ask the maintainer), one binary with cgo on macOS or a separate tray binary, how the
   daemon knows the tray took a notification, and the "every failure" setting. Then the spec, then
   code; update the glossary entry "TRUSS Desktop".
-- **A shell per step.** `internal/executor`, decision 0002, `.claude/rules/execution-safety.md`.
+- **A shell per step.** `Shell()` and `ShellCommand()` in `internal/executor/host.go`, the
+  Windows `cmd` quoting fix (`bugfix/windows-cmd-quoting`, merged at f33b360), decision 0002, `.claude/rules/execution-safety.md`.
   Settle: the default when `shell` is absent (today's behaviour must not change), how a command
   is passed to each shell (quoting, `cmd` /S /C, `pwsh -Command`), exit codes, and what
   `truss validate` says about a shell missing on this host. Run `portability-reviewer`.
@@ -251,8 +252,8 @@ the spec is written. Before the first line of code, read the row, the decisions 
 - [ ] Every row is Implemented, or moved to v0.5.0 by the maintainer.
 - [ ] The design items have their ADR and design note merged and their prototype pull request open.
 - [ ] CI is green on Linux, macOS and Windows; the tray is tried by hand on each OS with a display.
-- [ ] `release/0.4.0`: version in `go.mod`, `cmd/truss` and `internal/webui/VERSION`; `[Unreleased]`
-  becomes `[0.4.0]`; the release check passes.
+- [ ] `release/0.4.0`: the `// version:` line in `go.mod`, `cmd/truss` and `internal/webui/VERSION`;
+  `[Unreleased]` becomes `[0.4.0]`; `.github/scripts/release-check.sh v0.4.0 <date>` passes.
 - [ ] `release/0.4.0` is merged into `main` through a pull request, then the maintainer pushes the tag.
 
 ### Not in v0.4.0

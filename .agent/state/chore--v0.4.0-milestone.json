@@ -4,7 +4,7 @@
   "tier": 0,
   "branch": "chore/v0.4.0-milestone",
   "status": "in_review",
-  "step": "PR opened",
+  "step": "final review approved; PR ready",
   "steps_done": [],
   "requirements": [],
   "specs": [],
@@ -14,5 +14,5 @@
   "next_actions": [],
   "pr": "https://github.com/afri-bit/truss/pull/37",
   "created": "2026-12-07T16:43:05Z",
-  "updated": "2026-12-07T16:45:28Z"
+  "updated": "2026-12-07T17:33:48Z"
 }
