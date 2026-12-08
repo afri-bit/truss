@@ -45,7 +45,7 @@ on macOS. Three modules are new to `go.mod` (it has only `yaml.v3`): pin tags, c
 | Windows | a console window at login | a GUI program (`-H=windowsgui`); no stdout, so messages go to its log |
 | Cost | one file | two files per archive; versions must match (the tray refuses write actions when they differ); Homebrew and Scoop install both |
 
-Packaging (row 7) ships both in one archive per OS. `cmd/truss` must not import the library or
+Packaging (row 7 of [the plan](../plan-0.4.0.md)) ships both in one archive per OS. `cmd/truss` must not import the library or
 `internal/tray`; a CI step (not there today) checks `go list -deps -test ./cmd/truss` for linux,
 darwin and windows with `CGO_ENABLED=0`, and that `cmd/truss-tray` does import the library, so a
 guard that matches nothing is noticed. The tray is `cmd/truss-tray` and `internal/tray`, an API
@@ -76,8 +76,8 @@ the display check, the lock and the Windows entry per system. None is tried yet.
 **5. Notifications through the tray (amends 0027 point 2 and, once claimed, point 4).**
 The daemon sends a `notification` event (id, run, flow, outcome, title, text) only to event-stream
 clients that declared they take notifications; with none it uses the OS tool at once, as in v0.3.0.
-The tray claims it with one call that names the notification and the stream it came on, before
-showing it. The daemon decides once per notification, under one lock: the first claim to arrive
+The tray claims it with one call that names the notification and the stream id the daemon gave it
+on connect (the stream itself only carries events to the tray), before showing it. The daemon decides once per notification, under one lock: the first claim to arrive
 answers `200` and is final (the tray shows it, the daemon never repeats it, and a tray that then
 fails to show only logs: at most once); any other claim, and any claim after the fallback, answers
 `409`; no claim within 2 seconds, a stream lost before the claim, or a daemon stopping means the OS
@@ -108,7 +108,9 @@ start the daemon and open a URL as below. It may not:
   Unix and a refused reparse point on Windows, then checked on the open file: a regular file of
   this user in a home that is this user's; owner and mode on Unix, owner and folder rights on
   Windows) and the address is a literal loopback address; a stale file whose process is gone or
-  foreign is not trusted;
+  foreign is not trusted ([0011](0011-daemon-state-trust-and-endpoint-identity.md); on Windows
+  spec 038 fixes what passes and `portability-reviewer` checks it, since the file has its folder's
+  rights there);
 - use daemon data except as an escaped path segment of a fixed route, checked against the name
   and id grammar, on a click; text from the daemon is shown only as valid UTF-8 with control and
   direction characters removed, cut by length, menu mnemonics escaped, markup escaped; act only on
