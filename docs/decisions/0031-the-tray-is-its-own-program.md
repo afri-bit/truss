@@ -55,9 +55,10 @@ client that imports no daemon or engine package. Detaching a process and opening
 **3. Process model.** `truss-tray` is its own process. It reads `daemon.json` like the CLI and calls
 the daemon API and, once it exists, the event stream. It holds a single-instance lock in the TRUSS
 home (a second one exits quietly; a stale lock never blocks a restart), logs there (mode 0600) and
-exits with a message when there is no display. It checks for a session bus itself before calling the
+exits with a message when there is no display. On Linux it checks for a session bus itself before calling the
 library: `godbus/dbus` v5.1.0 runs `dbus-launch` from `PATH` when it finds none (read in the module),
-which would start a program nobody declared. It waits and reconnects when the daemon is down, shows
+which would start a program nobody declared. An unset, empty or `autolaunch:` address, with no
+bus socket in the runtime folder, counts as no bus (spec 038 tests it). It waits and reconnects when the daemon is down, shows
 "stopped", and re-reads and re-checks `daemon.json` on each reconnect. It starts the daemon only on
 a menu click (0008), without a console window on Windows. Quit ends only the tray.
 
@@ -79,8 +80,8 @@ clients that declared they take notifications; with none it uses the OS tool at 
 The tray claims it with one call that names the notification and the stream id the daemon gave it
 on connect (the stream itself only carries events to the tray), before showing it. The daemon decides once per notification, under one lock: the first claim to arrive
 answers `200` and is final (the tray shows it, the daemon never repeats it, and a tray that then
-fails to show only logs: at most once); any other claim, and any claim after the fallback, answers
-`409`; no claim within 2 seconds, a stream lost before the claim, or a daemon stopping means the OS
+fails to show only logs: at most once); any other claim, a claim after the fallback and a claim from a
+stream that was not offered the notification answer `409`; no claim within 2 seconds, a stream lost before the claim, or a daemon stopping means the OS
 tool at once. The 2 seconds count inside the 15 of spec 030 FR-006. Nothing is replayed after a
 reconnect, and the daemon limits subscribers and event size. `truss run --notify` stays on the OS
 tool. On Linux the tray shows it over D-Bus and a click opens the run (some servers ignore
@@ -99,9 +100,9 @@ rules of the program, kept by a test of its fixed list of calls. It may read sta
 request a run of, pause or resume a registered flow; call `POST /shutdown`; claim a notification;
 start the daemon and open a URL as below. It may not:
 - start any program but two, each by a fixed name with fixed arguments and no shell: the sibling
-  `truss daemon start` (an absolute path), and the system's URL opener as `truss desktop` finds it
-  today (`xdg-open` through `PATH`; on macOS and Windows `open` and `rundll32`, which the spec
-  gives absolute paths), with a URL it built from `daemon.json` and an escaped run id; never a
+  `truss daemon start` (an absolute path), and the system's URL opener (`xdg-open` through `PATH`;
+  `/usr/bin/open`; `rundll32.exe` from the system directory), one shared opener that `truss desktop`
+  uses too, so the two cannot drift apart, with a URL it built from `daemon.json` and an escaped run id; never a
   command from a flow, a name, a reason, a notification or the API;
 - call other routes: not `POST /pipelines` (it registers a flow), `/fs` or the tracked-run routes;
 - send the token before `daemon.json` checks out (opened without following links, `O_NOFOLLOW` on
