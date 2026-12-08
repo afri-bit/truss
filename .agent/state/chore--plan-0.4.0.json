@@ -3,8 +3,8 @@
   "title": "Plan for v0.4.0",
   "tier": 0,
   "branch": "chore/plan-0.4.0",
-  "status": "in_review",
-  "step": "reviewed (reviewer, spec-reviewer, delta); PR open",
+  "status": "done",
+  "step": "merged (d3438a9)",
   "steps_done": [],
   "requirements": [],
   "specs": [],
@@ -12,7 +12,7 @@
   "blockers": [],
   "open_questions": [],
   "next_actions": [],
-  "pr": null,
+  "pr": "https://github.com/afri-bit/truss/pull/39",
   "created": "2026-12-07T23:21:21Z",
-  "updated": "2026-12-07T23:25:04Z"
+  "updated": "2026-12-08T22:24:33Z"
 }

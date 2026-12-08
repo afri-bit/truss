@@ -1,1 +1,2 @@
 {"ts": "2026-12-07T22:59:10Z", "actor": "orchestrator", "event": "memory_added", "work_id": "chore--v0.4.0-milestone", "summary": "Maintainer preference: describe TRUSS on its own terms, no product comparisons", "refs": ["MEM-0015"]}
+{"ts": "2026-12-08T22:24:33Z", "actor": "orchestrator", "event": "handoff", "work_id": "bugfix--033-desktop-steady-refresh", "summary": "PRs 39 and 40 merged; row 1 done; next rows 4, 3a, 6a (see plan)", "refs": []}
