@@ -49,7 +49,10 @@ a `cmd` step. A flow that says nothing runs as it does today.
   is skipped. On Windows only a `.exe` counts, links are followed, and a `bash` or `sh` in a
   `System32`, `Sysnative`, `SysWOW64` or `WindowsApps` folder (the WSL launcher, whose processes are
   outside the job object) is skipped, so a Git for Windows `bash` later on the `PATH` is found. If
-  only the launcher is there, the step fails and the message names Git for Windows.
+  only the launcher is there, the step fails and the message names Git for Windows. A Microsoft
+  Store program (an app execution alias under `WindowsApps`, such as a Store `pwsh`) is not
+  supported: it is not found. The check against the WSL launcher guards against accidents; it is
+  not a boundary against whoever controls TRUSS's own `PATH`.
 - **FR-005** Exit codes are the shell's own, not remapped. Cancellation, `timeout` and
   `kill_timeout` work as before: the whole process tree is ended. PowerShell's `-Command` reports
   the code of an `exit N` the text runs; without one it reports 0 or 1 from the last statement, and
@@ -92,9 +95,10 @@ refused, a shell not found has no exit code, a planted program in the working di
 chosen, the Windows rules (`.exe`, WSL launcher in every path form, the next match is taken) as
 pure functions that run everywhere, and a process test per shell that is installed (exit code
 kept, output captured, run text with quotes and `%` as written, a stopped step ends). A shell
-that CI's runner has is listed in `TRUSS_REQUIRE_SHELLS`, which turns its skip into a failure.
+listed in the `TRUSS_REQUIRE_SHELLS` environment variable fails its test instead of skipping it.
+CI does not set it yet: the maintainer adds it to the test step of `ci.yml` (see the pull request).
 
 Not verified on this machine (Linux, no `pwsh`): Windows and macOS runs; `powershell` 5.1 and
 `pwsh` exit codes and quoting; Git for Windows `bash` and `sh` (its runtime reads the command line
-itself and may expand an unquoted `*` in a one-word command); a Store `pwsh` (an alias under
-`WindowsApps`) under the job object; resolving 8.3 short names and junctions beyond `EvalSymlinks`.
+itself and may expand an unquoted `*` in a one-word command); resolving 8.3 short names and
+junctions beyond what Go's `EvalSymlinks` does; a UNC folder on the `PATH`.

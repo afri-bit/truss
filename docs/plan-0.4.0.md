@@ -79,7 +79,7 @@ description why one was skipped. Contract, execution-safety and dependency decis
 
 ### 2. The flow file at hand
 
-- Branch `feature/034-open-flow-file`, tier 2, spec `034-open-flow-file`, two ADRs as the
+- Branch `feature/036-open-flow-file`, tier 2, spec `036-open-flow-file`, two ADRs as the
   milestone says: one for reading a registered file (extends 0010), one for "open with the
   default app" (constitution V).
 - Depends on: 1 merged (`app.js`). Uses the error shape of 3a if merged; if not, it follows the
@@ -123,7 +123,7 @@ description why one was skipped. Contract, execution-safety and dependency decis
 ### 4. A shell per step
 
 - Branch `feature/034-shell-per-step`, tier 2, spec `034-shell-per-step` (took the next free
-  number; row 2 takes the next one after it), ADR 0029 (new schema key and how a command is
+  number; row 2 takes 036), ADR 0029 (new schema key and how a command is
   handed to each shell).
 - Depends on: nothing. Builds on `Shell()` and `ShellCommand()` in
   `internal/executor/host.go` and the merged Windows `cmd` quoting fix (f33b360).

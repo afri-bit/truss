@@ -27,7 +27,9 @@ they differed.
    step's `env` `PATH` and never relative to its `dir`; an empty or relative `PATH` entry is
    skipped. On Windows only an `.exe` counts, and a `bash` or `sh` in a Windows folder
    (`System32`, `Sysnative`, `SysWOW64`, `WindowsApps`: the WSL launcher, whose processes are
-   outside the job object) is skipped, so Git's bash later on the `PATH` is found.
+   outside the job object) is skipped, so Git's bash later on the `PATH` is found. This guards
+   against accidents, not against whoever controls TRUSS's own `PATH`. Store aliases are not
+   supported.
 5. **A missing shell fails before the step starts**: a diagnostic with no exit code, never a
    fallback to the default shell. `truss validate` checks the value and the nearest-setting rule,
    and warns (exit 0) for a shell missing on this host, because it may run elsewhere.

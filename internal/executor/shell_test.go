@@ -220,6 +220,30 @@ func TestPathCandidates_SkipsRelativeAndEmptyEntries(t *testing.T) {
 	}
 }
 
+func TestPathCandidates_SkipsDirectoriesAndFilesThatCannotRun(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	name := "zdirprobe"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	if err := os.Mkdir(filepath.Join(dir, name), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := pathCandidates(runtime.GOOS, "zdirprobe"); len(got) != 0 {
+		t.Errorf("a directory was taken for a shell: %v", got)
+	}
+	if runtime.GOOS == "windows" {
+		return // there is no exec bit to test
+	}
+	if err := os.WriteFile(filepath.Join(dir, "znoexec"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := pathCandidates(runtime.GOOS, "znoexec"); len(got) != 0 {
+		t.Errorf("a file without the exec bit was taken for a shell: %v", got)
+	}
+}
+
 func TestShells_AreTheFiveNames(t *testing.T) {
 	want := []string{"bash", "cmd", "powershell", "pwsh", "sh"}
 	got := Shells()
@@ -341,13 +365,14 @@ func TestStart_ShellFromTheWorkingDirectoryIsNotRun(t *testing.T) {
 }
 
 func TestStart_StepEnvPathDoesNotChooseTheShell(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("shell lookup by the step's PATH is covered by the table tests")
-	}
 	installed(t, "bash")
 	dir := t.TempDir()
 	marker := filepath.Join(dir, "planted-ran")
-	if err := os.WriteFile(filepath.Join(dir, "bash"), []byte("#!/bin/sh\necho planted > '"+marker+"'\n"), 0o755); err != nil {
+	planted := "bash"
+	if runtime.GOOS == "windows" {
+		planted += ".exe" // never run: only found or not
+	}
+	if err := os.WriteFile(filepath.Join(dir, planted), []byte("#!/bin/sh\necho planted > '"+marker+"'\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	env := append(os.Environ(), "PATH="+dir+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -361,10 +386,7 @@ func TestStart_StepEnvPathDoesNotChooseTheShell(t *testing.T) {
 }
 
 func TestStart_StoppingANamedShellEndsItsTree(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("covered by the tree tests; a named shell on Windows needs one installed")
-	}
-	installed(t, "bash")
+	installed(t, "bash") // Git's bash on Windows has sleep and wait too
 	ctx, cancel := context.WithCancel(context.Background())
 	p, err := Start(ctx, Request{Run: "sleep 30 & sleep 30; wait", Shell: "bash", Dir: t.TempDir(), KillTimeout: time.Second})
 	if err != nil {

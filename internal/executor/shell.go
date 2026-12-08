@@ -60,12 +60,14 @@ func pathCandidates(goos, name string) []string {
 	}
 	var out []string
 	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
-		dir = strings.Trim(dir, `"`)
+		if goos == "windows" {
+			dir = strings.Trim(dir, `"`) // a quoted entry; on Unix a quote is part of the name
+		}
 		if !filepath.IsAbs(dir) {
 			continue
 		}
 		path := filepath.Join(dir, file)
-		info, err := os.Stat(path) //nolint:gosec // G703: the path is TRUSS's own PATH plus a fixed shell name; it is only inspected here, and the caller refuses what it must not start
+		info, err := os.Stat(path) //nolint:gosec // G703: TRUSS's own PATH plus a fixed shell name, stat'ed here and started only after find's rules
 		if err != nil || !info.Mode().IsRegular() || (goos != "windows" && info.Mode()&0o111 == 0) {
 			continue
 		}
