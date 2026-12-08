@@ -4,8 +4,11 @@
   "tier": 2,
   "branch": "feature/034-shell-per-step",
   "status": "in_progress",
-  "step": "read code; consult next",
-  "steps_done": [],
+  "step": "consulted; ADR 0029, spec, executor and tests written; verify, review next",
+  "steps_done": [
+    "consult",
+    "ADR 0029 (Proposed)"
+  ],
   "requirements": [],
   "specs": [
     "specs/034-shell-per-step"
@@ -18,5 +21,5 @@
   ],
   "pr": null,
   "created": "2026-12-08T22:26:48Z",
-  "updated": "2026-12-08T22:26:48Z"
+  "updated": "2026-12-08T22:32:02Z"
 }
