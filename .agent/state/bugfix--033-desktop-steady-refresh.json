@@ -3,8 +3,8 @@
   "title": "A steady Desktop",
   "tier": 1,
   "branch": "bugfix/033-desktop-steady-refresh",
-  "status": "in_review",
-  "step": "reviewed; PR open",
+  "status": "done",
+  "step": "merged (0026d9f)",
   "steps_done": [],
   "requirements": [],
   "specs": [
@@ -14,7 +14,7 @@
   "blockers": [],
   "open_questions": [],
   "next_actions": [],
-  "pr": null,
+  "pr": "https://github.com/afri-bit/truss/pull/40",
   "created": "2026-12-07T23:25:37Z",
-  "updated": "2026-12-07T23:58:01Z"
+  "updated": "2026-12-08T22:24:33Z"
 }
