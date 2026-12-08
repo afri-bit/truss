@@ -3,8 +3,8 @@
   "title": "A clean daemon API, part 1: flows paths and error codes",
   "tier": 2,
   "branch": "feature/035-daemon-api-v1",
-  "status": "in_progress",
-  "step": "delta review",
+  "status": "in_review",
+  "step": "PR 44 open; reviewed e7e8831, HEAD d4bcdb6",
   "steps_done": [
     "ADR 0030, spec, tests, code, docs, verify",
     "review round 1 fixed (2a7a493)"
@@ -17,9 +17,14 @@
   ],
   "owner_agent": "orchestrator",
   "blockers": [],
-  "open_questions": [],
-  "next_actions": [],
-  "pr": null,
+  "open_questions": [
+    "Desktop auth for a fetch-based event stream and stream limits (3b)",
+    "Does the OpenAPI test need a validator library? Ask the maintainer (3c)"
+  ],
+  "next_actions": [
+    "PR 3b: event stream (SSE), see ADR 0030 point 7 and PR 'Follow-ups'"
+  ],
+  "pr": "https://github.com/afri-bit/truss/pull/44",
   "created": "2026-12-08T23:16:03Z",
-  "updated": "2026-12-08T23:26:44Z"
+  "updated": "2026-12-08T23:43:13Z"
 }
