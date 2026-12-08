@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -144,7 +145,7 @@ func TestAPI_ErrorsCarryAStableCode(t *testing.T) {
 		b, _ := json.Marshal(api.RegisterRequest{Path: p, Name: "hello"})
 		return string(b)
 	}
-	tooBig := `{"pipeline":"x","steps":[],"pad":"` + strings.Repeat("a", maxJSONBody) + `"}`
+	gone := url.QueryEscape(filepath.Join(t.TempDir(), "gone"))
 
 	for _, tc := range []struct {
 		name         string
@@ -164,8 +165,7 @@ func TestAPI_ErrorsCarryAStableCode(t *testing.T) {
 		{"name taken", "POST", "/flows", named(other), 409, api.CodeAlreadyExists},
 		{"finish unknown run", "POST", "/runs/nope/finish", `{"status":"succeeded"}`, 404, api.CodeNotFound},
 		{"invalid file", "POST", "/flows", bad(broken), 422, api.CodeInvalidFlow},
-		{"too large", "POST", "/runs", tooBig, 413, api.CodeTooLarge},
-		{"missing directory", "GET", "/fs?path=" + filepath.Join(t.TempDir(), "gone"), "", 404, api.CodeNotFound},
+		{"missing directory", "GET", "/fs?path=" + gone, "", 404, api.CodeNotFound},
 	} {
 		r := raw(t, d, tc.method, api.Prefix+tc.path, tc.body)
 		if r.status != tc.status || r.code(t) != tc.code {
@@ -249,6 +249,7 @@ func TestProblemFor_MapsEveryKnownErrorAndHidesTheRest(t *testing.T) {
 		{runs.ErrConflict, 409, api.CodeConflict},
 		{runs.ErrInvalid, 400, api.CodeBadRequest},
 		{runs.ErrTooLarge, 413, api.CodeTooLarge},
+		{&http.MaxBytesError{Limit: 1}, 413, api.CodeTooLarge},
 		{runs.ErrClosed, 503, api.CodeShuttingDown},
 		{badRequest("x"), 400, api.CodeBadRequest},
 		{&invalidError{errors.New("x")}, 422, api.CodeInvalidFlow},
