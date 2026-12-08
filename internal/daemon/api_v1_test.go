@@ -8,11 +8,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/afri-bit/truss/internal/api"
 	"github.com/afri-bit/truss/internal/home"
@@ -179,6 +182,7 @@ func TestAPI_ErrorsCarryAStableCode(t *testing.T) {
 		{"name taken", "POST", "/flows", named(other), 409, api.CodeAlreadyExists},
 		{"finish unknown run", "POST", "/runs/nope/finish", `{"status":"succeeded"}`, 404, api.CodeNotFound},
 		{"invalid file", "POST", "/flows", bad(broken), 422, api.CodeInvalidFlow},
+		{"missing file", "POST", "/flows", bad(filepath.Join(t.TempDir(), "missing.yaml")), 422, api.CodeInvalidFlow},
 		{"missing directory", "GET", "/fs?path=" + gone, "", 404, api.CodeNotFound},
 	} {
 		r := raw(t, d, tc.method, api.Prefix+tc.path, tc.body)
@@ -330,11 +334,55 @@ func TestAPI_OversizedRegisterBodyIsTooLarge(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer "+d.Endpoint().Token)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		t.Skipf("the server closed the connection before the body was sent: %v", err) // seen on Windows
+		if runtime.GOOS == "windows" { // the server may reset the connection while the body is sent
+			t.Skipf("the server closed the connection before the body was sent: %v", err)
+		}
+		t.Fatal(err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	data, _ := io.ReadAll(resp.Body)
 	if r := (reply{resp.StatusCode, data}); r.status != 413 || r.code(t) != api.CodeTooLarge {
 		t.Errorf("%d %s", r.status, r.body)
+	}
+}
+
+// FR-007: an error no code maps is answered without its cause and logged with it.
+func TestAnswer_LogsTheCauseOfAnInternalErrorButDoesNotSendIt(t *testing.T) {
+	var log bytes.Buffer
+	d := &Daemon{opts: Options{Log: &log, Now: time.Now}}
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/api/v1/status", nil)
+	d.answer(rec, req, func(http.ResponseWriter, *http.Request) error {
+		return errors.New("open /home/someone/.truss/x: boom\nforged line")
+	})
+	if rec.Code != 500 || strings.Contains(rec.Body.String(), "someone") || !strings.Contains(rec.Body.String(), `"code":"internal"`) {
+		t.Errorf("answer: %d %s", rec.Code, rec.Body)
+	}
+	got := log.String()
+	if !strings.Contains(got, "/home/someone/.truss/x: boom") || strings.Count(got, "\n") != 1 {
+		t.Errorf("log: %q", got)
+	}
+}
+
+// A write that failed after the answer began is not answered a second time.
+func TestAnswer_DoesNotAnswerTwiceAfterAFailedWrite(t *testing.T) {
+	var log bytes.Buffer
+	d := &Daemon{opts: Options{Log: &log, Now: time.Now}}
+	rec := httptest.NewRecorder()
+	d.answer(rec, httptest.NewRequest("GET", "/x", nil), func(w http.ResponseWriter, _ *http.Request) error {
+		w.WriteHeader(http.StatusOK)
+		return errors.New("write tcp: broken pipe")
+	})
+	if rec.Code != 200 || rec.Body.Len() != 0 || log.Len() != 0 {
+		t.Errorf("%d %q log %q", rec.Code, rec.Body, log.String())
+	}
+}
+
+// The mux redirects an unclean path; an authenticated caller sees the
+// redirect as before (ADR 0030 point 4).
+func TestAPI_AuthenticatedUncleanPathIsRedirected(t *testing.T) {
+	d, _ := boot(t, home.Dir(t.TempDir()), nil)
+	if r := raw(t, d, "GET", "/api/v1//status", ""); r.status < 300 || r.status > 399 {
+		t.Errorf("status %d", r.status)
 	}
 }

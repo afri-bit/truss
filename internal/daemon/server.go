@@ -40,22 +40,7 @@ func (d *Daemon) handler() http.Handler {
 				writeError(w, http.StatusUnauthorized, api.CodeUnauthorized, "missing or wrong access token")
 				return
 			}
-			tw := &trackWriter{ResponseWriter: w}
-			err := h(tw, r)
-			if err == nil {
-				return
-			}
-			// A write that failed (the client went away) has no answer to
-			// give and nothing to report as an internal error.
-			if tw.wrote || r.Context().Err() != nil {
-				return
-			}
-			p := problemFor(err)
-			if p.status == http.StatusInternalServerError {
-				// %q: the path and the error text can hold control characters.
-				d.logf("api %s %q: %q", r.Method, r.URL.Path, err.Error())
-			}
-			writeError(w, p.status, p.code, p.msg)
+			d.answer(w, r, h)
 		})
 	}
 	route("GET /status", d.getStatus)
@@ -104,6 +89,28 @@ func (d *Daemon) handler() http.Handler {
 		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+// answer runs an API handler and turns the error it returns into the coded
+// answer. An error that no code maps is logged with its cause and answered
+// without it.
+func (d *Daemon) answer(w http.ResponseWriter, r *http.Request, h func(http.ResponseWriter, *http.Request) error) {
+	tw := &trackWriter{ResponseWriter: w}
+	err := h(tw, r)
+	if err == nil {
+		return
+	}
+	// A write that failed (the client went away) has no answer to give and
+	// nothing to report as an internal error.
+	if tw.wrote || r.Context().Err() != nil {
+		return
+	}
+	p := problemFor(err)
+	if p.status == http.StatusInternalServerError {
+		// %q: the path and the error text can hold control characters.
+		d.logf("api %s %q: %q", r.Method, r.URL.Path, err.Error())
+	}
+	writeError(w, p.status, p.code, p.msg)
 }
 
 func unknownEndpoint(w http.ResponseWriter, _ *http.Request) {

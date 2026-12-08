@@ -173,12 +173,12 @@ const (
 	CodeForbiddenHost    = "forbidden_host"    // 403: the Host is not this machine
 	CodeNotLocalPeer     = "not_local_peer"    // 403: the caller is not on this machine
 	CodePermissionDenied = "permission_denied" // 403: the daemon may not read the path
-	CodeNotFound         = "not_found"         // 404: a flow, run or path that does not exist
+	CodeNotFound         = "not_found"         // 404: a flow, run or listed directory that does not exist
 	CodeUnknownEndpoint  = "unknown_endpoint"  // 404: no such API path or method
 	CodeAlreadyExists    = "already_exists"    // 409: the name is taken by another file
 	CodeConflict         = "conflict"          // 409: not allowed in the run's state
 	CodeTooLarge         = "too_large"         // 413
-	CodeInvalidFlow      = "invalid_flow"      // 422: the flow file cannot run as it is
+	CodeInvalidFlow      = "invalid_flow"      // 422: the flow file cannot run as it is, or be read at registration
 	CodeInternal         = "internal"          // 500
 	CodeShuttingDown     = "shutting_down"     // 503
 )

@@ -39,7 +39,7 @@ Settled and built in v0.4.0 part 1 (spec 035):
    (any version) and any wrong method answer 404 `unknown_endpoint` to an authenticated caller. A
    path the mux would first clean and redirect (`/api/v1//status`) is redirected to an authenticated
    caller, as before.
-5. **An internal error answers `internal error`**, with the cause in the daemon log. Messages of
+5. **An internal error answers `internal error`**, with the cause in the daemon log. A write that failed because the client went away is neither answered nor logged. Messages of
    known errors (4xx) stay as they are.
 6. **The Go client** reports `StatusError{Status, Code, Message}`. `Status` is the HTTP status
    (it was `Code`, an int, inside `internal/api`, which is not a public contract). The client keeps
