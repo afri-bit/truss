@@ -1,0 +1,22 @@
+{
+  "work_id": "feature--034-shell-per-step",
+  "title": "A shell per step",
+  "tier": 2,
+  "branch": "feature/034-shell-per-step",
+  "status": "in_progress",
+  "step": "read code; consult next",
+  "steps_done": [],
+  "requirements": [],
+  "specs": [
+    "specs/034-shell-per-step"
+  ],
+  "owner_agent": "orchestrator",
+  "blockers": [],
+  "open_questions": [],
+  "next_actions": [
+    "/consult the shell design; ADR 0029; spec; tests; code (plan row 4, PRs 4a and 4b)"
+  ],
+  "pr": null,
+  "created": "2026-12-08T22:26:48Z",
+  "updated": "2026-12-08T22:26:48Z"
+}
