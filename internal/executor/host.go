@@ -260,16 +260,7 @@ func (w *lockedWriter) Write(p []byte) (int, error) {
 }
 
 // Shell returns the host shell path Execute uses for step commands.
-func Shell() string {
-	if runtime.GOOS == "windows" {
-		shell := os.Getenv("COMSPEC")
-		if shell == "" {
-			return "cmd.exe"
-		}
-		return shell
-	}
-	return "/bin/sh"
-}
+func Shell() string { return defaultStart(runtime.GOOS, "").program }
 
 // ShellCommand returns the host shell and the arguments that run a command
 // string, as a step's command is run.

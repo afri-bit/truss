@@ -4,12 +4,20 @@
   "tier": 2,
   "branch": "feature/034-shell-per-step",
   "status": "in_progress",
-  "step": "consulted; ADR 0029, spec, executor and tests written; verify, review next",
+  "step": "review findings fixed; delta review next",
   "steps_done": [
     "consult",
-    "ADR 0029 (Proposed)"
+    "ADR 0029 (Proposed)",
+    "executor, tests and spec written",
+    "review round 1 fixed"
   ],
-  "requirements": [],
+  "requirements": [
+    "FR-002",
+    "FR-003",
+    "FR-004",
+    "FR-005",
+    "FR-006"
+  ],
   "specs": [
     "specs/034-shell-per-step"
   ],
@@ -17,9 +25,10 @@
   "blockers": [],
   "open_questions": [],
   "next_actions": [
-    "/consult the shell design; ADR 0029; spec; tests; code (plan row 4, PRs 4a and 4b)"
+    "/consult the shell design; ADR 0029; spec; tests; code (plan row 4, PRs 4a and 4b)",
+    "PR 2: schema key, engine, run-log line, validate warning, docs, e2e"
   ],
   "pr": null,
   "created": "2026-12-08T22:26:48Z",
-  "updated": "2026-12-08T22:32:02Z"
+  "updated": "2026-12-08T22:39:05Z"
 }

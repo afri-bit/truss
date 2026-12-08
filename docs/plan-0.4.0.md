@@ -122,19 +122,21 @@ description why one was skipped. Contract, execution-safety and dependency decis
 
 ### 4. A shell per step
 
-- Branch `feature/036-shell-per-step`, tier 2, spec `036-shell-per-step`, small ADR (new
-  schema key and how a command is handed to each shell).
+- Branch `feature/034-shell-per-step`, tier 2, spec `034-shell-per-step` (took the next free
+  number; row 2 takes the next one after it), ADR 0029 (new schema key and how a command is
+  handed to each shell).
 - Depends on: nothing. Builds on `Shell()` and `ShellCommand()` in
   `internal/executor/host.go` and the merged Windows `cmd` quoting fix (f33b360).
 - Callers to check: `cmd/truss/run.go:202` and `internal/runs/manager.go:659` record
   `executor.Shell()` in the run log header; with a shell per step that field's meaning needs a
   note (run-log format is tier 2).
 - PRs:
-  - 4a ADR, spec, schema key `shell` on step, job and flow (inheritance step > job > flow),
-    validation, `truss validate` message for a shell missing on this host (~350 lines).
-  - 4b executor: per-shell argument forms (`bash -c`, `sh -c`, `pwsh -Command`,
-    `powershell -Command`, `cmd /S /C`), exit codes, missing-shell error before the step starts,
-    Linux and Windows tests, end-to-end script addition (~350 lines).
+  - 4a (order reversed, so no accepted-but-ignored key reaches `main`) ADR, spec and the
+    executor: per-shell start, the safe lookup, missing-shell error before the step starts,
+    tests on every OS.
+  - 4b the `shell` key on step, job and flow (inheritance step > job > flow), validation, the
+    `truss validate` warning for a shell missing on this host, the engine, the run-log line,
+    docs, changelog and the end-to-end script.
 - Reviewers: security-reviewer and portability-reviewer on both.
 - Decided: an absent `shell` keeps today's behaviour: `/bin/sh -c`; on Windows `%COMSPEC%` (else
   `cmd.exe`) with `/s /c "<run>"` as built by the quoting fix (`tree_windows.go`).

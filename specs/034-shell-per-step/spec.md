@@ -1,6 +1,6 @@
 # Feature Specification: A shell per step
 
-**Spec**: `034-shell-per-step` | **Created**: 2026-12-08 | **Status**: Draft (executor part first, the key follows)
+**Spec**: `034-shell-per-step` | **Created**: 2026-12-08 | **Status**: In progress (the executor first, the key follows)
 
 Release row "A shell per step" in [`docs/MILESTONE.md`](../../docs/MILESTONE.md) (v0.4.0), plan row 4.
 Decision: [ADR 0029](../../docs/decisions/0029-a-shell-is-named-not-chosen-by-path.md). Extends
@@ -45,21 +45,25 @@ a `cmd` step. A flow that says nothing runs as it does today.
   On a host where a shell is not available (`cmd` or `powershell` off Windows, or a program that
   is not installed) the step cannot start (FR-006).
 - **FR-004** The program is found on the `PATH` of the TRUSS process, not on the step's `env`
-  `PATH` and not relative to its `dir`. A result relative to the current directory is refused. On
-  Windows the file must be a `.exe`, and a `bash` or `sh` under `%SystemRoot%` or `WindowsApps`
-  (the WSL launcher, whose processes are outside the job object) is refused with a message that
-  names Git for Windows.
+  `PATH` and not relative to its `dir`. An empty or relative `PATH` entry (the current directory)
+  is skipped. On Windows only a `.exe` counts, links are followed, and a `bash` or `sh` in a
+  `System32`, `Sysnative`, `SysWOW64` or `WindowsApps` folder (the WSL launcher, whose processes are
+  outside the job object) is skipped, so a Git for Windows `bash` later on the `PATH` is found. If
+  only the launcher is there, the step fails and the message names Git for Windows.
 - **FR-005** Exit codes are the shell's own, not remapped. Cancellation, `timeout` and
-  `kill_timeout` work as before: the whole process tree is ended. What `pwsh -Command` reports (the
-  exit code of the last native command, or 1 when the last statement failed) is documented, not changed.
+  `kill_timeout` work as before: the whole process tree is ended. PowerShell's `-Command` reports
+  the code of an `exit N` the text runs; without one it reports 0 or 1 from the last statement, and
+  a failing earlier line does not fail the step. This is documented for users, not changed (a step
+  that needs more writes `exit $LASTEXITCODE` itself).
 - **FR-006** A shell that cannot be found or used fails the step before it starts, as a diagnostic
-  with no exit code: `shell "pwsh" was not found on this host`. Other steps follow the usual
-  failure rules.
+  with no exit code, never by falling back to the default shell. For example `shell "pwsh" was not
+  found on this host`, `shell "cmd" is only available on Windows`, or the message of FR-004 that
+  names Git for Windows. Other steps follow the usual failure rules.
 - **FR-007** `truss validate` checks the value and the nearest-setting rule, and prints a warning
   (exit code 0) for a named shell missing on this host.
 - **FR-008** When a step sets `shell`, its log shows one line after `started`:
-  `step <id> shell <name> <path>`. A step without `shell` logs nothing new, and `setup shell` still
-  names the host's default shell. A notification's `run:` and a hook use the default shell.
+  `step <id> shell <name> <path>` (the path is the last field and may hold spaces). A step without
+  `shell` logs nothing new, and `setup shell` still names the host's default shell. A notification's `run:` and a hook use the default shell.
 
 ## Out of scope
 
@@ -71,8 +75,8 @@ fixing the PowerShell 5.1 code page (a step may set `[Console]::OutputEncoding` 
 
 Additive. A flow without `shell` and its run log are unchanged byte for byte. A TRUSS older than
 this release that rejects unknown keys rejects `shell`. The log gains one line only for a step that
-sets it; readers that look for the known lines still find them, and Desktop shows the new line as a
-note in the step's card.
+sets it; readers that look for the known lines still find them, and Desktop shows the new line as
+a row in the step's card.
 
 ## Delivery
 
@@ -85,8 +89,12 @@ land with 2; until then no flow can set `shell`.
 
 Executor tests on every OS in CI: each shell's arguments, the default unchanged, an unknown name
 refused, a shell not found has no exit code, a planted program in the working directory is not
-chosen, Windows-only rules (`.exe`, WSL launcher) as pure functions run everywhere, and a process
-test per shell that is installed (exit code kept, output captured, a stopped step ends).
+chosen, the Windows rules (`.exe`, WSL launcher in every path form, the next match is taken) as
+pure functions that run everywhere, and a process test per shell that is installed (exit code
+kept, output captured, run text with quotes and `%` as written, a stopped step ends). A shell
+that CI's runner has is listed in `TRUSS_REQUIRE_SHELLS`, which turns its skip into a failure.
 
-Not verified on this machine: Windows (CI), macOS, `powershell` 5.1 exit codes and quoting; Git
-for Windows `bash` and `sh` paths.
+Not verified on this machine (Linux, no `pwsh`): Windows and macOS runs; `powershell` 5.1 and
+`pwsh` exit codes and quoting; Git for Windows `bash` and `sh` (its runtime reads the command line
+itself and may expand an unquoted `*` in a one-word command); a Store `pwsh` (an alias under
+`WindowsApps`) under the job object; resolving 8.3 short names and junctions beyond `EvalSymlinks`.

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 )
@@ -38,15 +38,45 @@ type shellStart struct {
 }
 
 // host is what resolveShell needs to know about the machine, so that the rules
-// of every OS are tested on any OS.
+// of every OS are tested on any OS. candidates lists the files called name on
+// the PATH of the TRUSS process, in PATH order.
 type host struct {
 	goos       string
-	lookPath   func(string) (string, error)
-	systemRoot string
+	candidates func(name string) []string
 }
 
 func thisHost() host {
-	return host{goos: runtime.GOOS, lookPath: exec.LookPath, systemRoot: os.Getenv("SystemRoot")}
+	return host{goos: runtime.GOOS, candidates: func(name string) []string { return pathCandidates(runtime.GOOS, name) }}
+}
+
+// pathCandidates walks the PATH of this process. An empty or relative entry
+// is the current directory, which a flow's repository can fill, so it is
+// skipped. On Windows only name.exe is considered, and a link is followed so
+// that the rules below see where the file really is.
+func pathCandidates(goos, name string) []string {
+	file := name
+	if goos == "windows" {
+		file += ".exe"
+	}
+	var out []string
+	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
+		dir = strings.Trim(dir, `"`)
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		path := filepath.Join(dir, file)
+		info, err := os.Stat(path) //nolint:gosec // G703: the path is TRUSS's own PATH plus a fixed shell name; it is only inspected here, and the caller refuses what it must not start
+		if err != nil || !info.Mode().IsRegular() || (goos != "windows" && info.Mode()&0o111 == 0) {
+			continue
+		}
+		if goos == "windows" {
+			if real, err := filepath.EvalSymlinks(path); err == nil {
+				path = real
+			}
+		}
+		out = append(out, path)
+	}
+	return out
 }
 
 // defaultStart is how a step starts without a named shell: /bin/sh, or on
@@ -101,29 +131,40 @@ func windowsOnly(name string) error {
 }
 
 // find looks name up on the PATH of the TRUSS process, never on the PATH of a
-// step's environment and never relative to its folder, and refuses what a flow
-// must not be able to start by accident.
+// step's environment and never relative to its folder. It skips what a flow
+// must not start by accident and takes the next match, so a WSL launcher early
+// on the PATH does not hide Git's bash after it.
+//
+// The Windows rules read the path as text (not with filepath) so that they are
+// tested on every OS.
 func (h host) find(name string) (string, error) {
-	path, err := h.lookPath(name)
-	if err != nil || !h.absolute(path) { // exec.ErrDot is the current directory
-		return "", shellNotFound(name)
-	}
-	if h.goos != "windows" {
+	var refusal error
+	for _, path := range h.candidates(name) {
+		if !h.absolute(path) {
+			continue
+		}
+		if h.goos != "windows" {
+			return path, nil
+		}
+		parts := winParts(path)
+		if !strings.HasSuffix(parts[len(parts)-1], ".exe") {
+			continue
+		}
+		// The WSL launcher starts a Linux shell outside the job object that ends a
+		// step's processes, and does not see the step's paths or environment. Git
+		// for Windows never lives in one of these folders.
+		if (name == "bash" || name == "sh") && inWindowsFolder(parts) {
+			if refusal == nil {
+				refusal = &shellError{fmt.Sprintf("shell %q resolved to %s, the WSL launcher; install Git for Windows and put it on the PATH before it", name, path)}
+			}
+			continue
+		}
 		return path, nil
 	}
-	lower := strings.ToLower(strings.ReplaceAll(path, "/", `\`))
-	if !strings.HasSuffix(lower, ".exe") {
-		return "", &shellError{fmt.Sprintf("shell %q resolved to %s, which is not an .exe", name, path)}
+	if refusal != nil {
+		return "", refusal
 	}
-	// The WSL launcher starts a Linux shell outside the job object that ends a
-	// step's processes, and does not see the step's paths or environment.
-	if name == "bash" || name == "sh" {
-		root := strings.ToLower(strings.TrimRight(strings.ReplaceAll(h.systemRoot, "/", `\`), `\`))
-		if (root != "" && strings.HasPrefix(lower, root+`\`)) || strings.Contains(lower, `\windowsapps\`) {
-			return "", &shellError{fmt.Sprintf("shell %q resolved to %s, the WSL launcher; install Git for Windows and put it on the PATH", name, path)}
-		}
-	}
-	return path, nil
+	return "", shellNotFound(name)
 }
 
 func (h host) absolute(path string) bool {
@@ -131,6 +172,42 @@ func (h host) absolute(path string) bool {
 		return strings.HasPrefix(path, `\\`) || (len(path) > 2 && path[1] == ':' && (path[2] == '\\' || path[2] == '/'))
 	}
 	return strings.HasPrefix(path, "/")
+}
+
+// winParts splits a Windows path into lower-case components the way Win32
+// reads them: either slash, no \\?\ prefix, "." and ".." applied, trailing
+// dots and spaces dropped.
+func winParts(path string) []string {
+	path = strings.TrimPrefix(strings.ReplaceAll(strings.ToLower(path), "/", `\`), `\\?\`)
+	var parts []string
+	for _, c := range strings.Split(path, `\`) {
+		switch c {
+		case "", ".":
+			continue
+		case "..":
+			if len(parts) > 0 {
+				parts = parts[:len(parts)-1]
+			}
+			continue
+		}
+		parts = append(parts, strings.TrimRight(c, ". "))
+	}
+	if len(parts) == 0 {
+		return []string{""}
+	}
+	return parts
+}
+
+// inWindowsFolder reports whether a folder of the path (not the file) is one
+// where Windows keeps its own launchers.
+func inWindowsFolder(parts []string) bool {
+	for _, dir := range parts[:len(parts)-1] {
+		switch dir {
+		case "system32", "sysnative", "syswow64", "windowsapps":
+			return true
+		}
+	}
+	return false
 }
 
 // LookShell returns the program a step would start for the shell called name
