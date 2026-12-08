@@ -159,8 +159,8 @@ description why one was skipped. Contract, execution-safety and dependency decis
 
 ### 6. A tray icon
 
-- Branch `feature/038-tray-icon`, tier 2, spec `038-tray-icon`, an ADR (amends 0027 point 2;
-  settles cgo against 0013 and the library).
+- Branch `feature/038-tray-icon`, tier 2, spec `038-tray-icon`, an ADR (0031: amends 0027 point 2
+  and, for a claimed notification, point 4; settles cgo against 0013 and the library).
 - Depends on: 6b-6d on 3b; 6a on nothing. **Ask the maintainer before adding the dependency.**
 - PRs:
   - 6a ADR only, Proposed, with the library comparison; no dependency in the PR. The
@@ -169,8 +169,9 @@ description why one was skipped. Contract, execution-safety and dependency decis
     daemon; no display exits with a message (~400 lines; split if over).
   - 6c `truss desktop` starts the tray (`--no-tray`; `--no-open` and `--demo` never), start at
     login for the tray; glossary entry "TRUSS Desktop" grows (~300 lines).
-  - 6d notifications through the tray: daemon hands a notification to a connected tray, with
-    no double delivery (~300 lines).
+  - 6d notifications through the tray: the tray marker, the `notification` event and the claim
+    call (ADR 0031); the daemon hands a notification to a connected tray, with no double
+    delivery (~300 lines). Secret removal across channels is its own branch before 6d.
 - Reviewers: security-reviewer and portability-reviewer on all four.
 - Decided (milestone): `--no-open` and `--demo` start no tray, `--no-tray` skips it, the tray
   outlives the command and starts only if not running. Proposed, confirmed in the ADR: the tray
