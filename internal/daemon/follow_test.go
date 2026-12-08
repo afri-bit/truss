@@ -397,7 +397,7 @@ func TestDaemon_AShownNameIsHeldAndWorksToUnregister(t *testing.T) {
 
 	other := writeDefinition(t, t.TempDir(), "other.yaml", namedDefinition("other", "x"))
 	var apiErr *api.StatusError
-	if _, err := c.Register(ctx, api.RegisterRequest{Path: other, Name: "beta"}); !errors.As(err, &apiErr) || apiErr.Code != http.StatusConflict {
+	if _, err := c.Register(ctx, api.RegisterRequest{Path: other, Name: "beta"}); !errors.As(err, &apiErr) || apiErr.Status != http.StatusConflict {
 		t.Fatalf("register under a shown name: %v, want 409", err)
 	}
 	if err := c.Unregister(ctx, "beta"); err != nil {
@@ -406,7 +406,7 @@ func TestDaemon_AShownNameIsHeldAndWorksToUnregister(t *testing.T) {
 	if list := pipelinesOf(t, c); len(list) != 0 {
 		t.Fatalf("pipelines = %+v, want none", list)
 	}
-	if _, err := c.Trigger(ctx, "alpha"); !errors.As(err, &apiErr) || apiErr.Code != http.StatusNotFound {
+	if _, err := c.Trigger(ctx, "alpha"); !errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound {
 		t.Fatalf("trigger after unregister: %v, want 404", err)
 	}
 }

@@ -156,7 +156,7 @@ func TestDaemon_RegisterTriggerLogUnregister(t *testing.T) {
 		t.Fatalf("still registered: %+v", list)
 	}
 	var apiErr *api.StatusError
-	if _, err := c.Trigger(ctx, "hello"); !errors.As(err, &apiErr) || apiErr.Code != http.StatusNotFound {
+	if _, err := c.Trigger(ctx, "hello"); !errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound {
 		t.Fatalf("trigger after unregister: %v", err)
 	}
 	if got, err := c.Run(ctx, run.ID); err != nil || got.ID != run.ID {
@@ -180,7 +180,7 @@ func TestDaemon_RejectsInvalidRegistrations(t *testing.T) {
 	}
 	for name, tc := range cases {
 		var apiErr *api.StatusError
-		if _, err := c.Register(ctx, tc.req); !errors.As(err, &apiErr) || apiErr.Code != tc.code {
+		if _, err := c.Register(ctx, tc.req); !errors.As(err, &apiErr) || apiErr.Status != tc.code {
 			t.Errorf("%s: err = %v, want status %d", name, err, tc.code)
 		}
 	}
@@ -193,7 +193,7 @@ func TestDaemon_RejectsInvalidRegistrations(t *testing.T) {
 		t.Fatal(err)
 	}
 	var apiErr *api.StatusError
-	if _, err := c.Register(ctx, api.RegisterRequest{Path: filepath.Join(dir, "t.yaml"), Name: "hello"}); !errors.As(err, &apiErr) || apiErr.Code != http.StatusConflict {
+	if _, err := c.Register(ctx, api.RegisterRequest{Path: filepath.Join(dir, "t.yaml"), Name: "hello"}); !errors.As(err, &apiErr) || apiErr.Status != http.StatusConflict {
 		t.Fatalf("taken name: %v", err)
 	}
 }
@@ -356,7 +356,7 @@ func TestDaemon_SeesEditsToARegisteredFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	var apiErr *api.StatusError
-	if _, err := c.Trigger(ctx, "hello"); !errors.As(err, &apiErr) || apiErr.Code != http.StatusUnprocessableEntity {
+	if _, err := c.Trigger(ctx, "hello"); !errors.As(err, &apiErr) || apiErr.Status != http.StatusUnprocessableEntity {
 		t.Fatalf("trigger of a broken file: %v", err)
 	}
 	list, _ := c.Pipelines(ctx)
@@ -464,7 +464,7 @@ func TestDaemon_RejectsAnInvalidCondition(t *testing.T) {
 	path := writeDefinition(t, t.TempDir(), "truss.yaml", "version: \"1\"\npipeline:\n  name: bad\nsteps:\n  - id: a\n    run: echo a\n    if: sometimes()\n")
 	_, err := c.Register(context.Background(), api.RegisterRequest{Path: path})
 	var apiErr *api.StatusError
-	if !errors.As(err, &apiErr) || apiErr.Code != http.StatusUnprocessableEntity || !strings.Contains(err.Error(), "unknown function") {
+	if !errors.As(err, &apiErr) || apiErr.Status != http.StatusUnprocessableEntity || !strings.Contains(err.Error(), "unknown function") {
 		t.Fatalf("Register error = %v", err)
 	}
 }

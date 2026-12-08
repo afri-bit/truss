@@ -11,6 +11,8 @@ Dates below are when a release was made. 0.1.0 is the first release.
 
 ### Added
 
+- Daemon API: `/flows` paths and error codes  
+  The daemon answers `/api/v1/flows...` as it does `/api/v1/pipelines...` (old paths and JSON field names are kept), `GET /runs` takes `flow=`, and every error body is now `{"error": "...", "code": "..."}` with a stable code (see `docs/daemon-api.md`). Without the token, any `/api/...` path now answers `401`, not `404`; an internal error's message no longer carries system text (specs/035-daemon-api-v1, ADR 0030).
 - TRUSS and other tools: why TRUSS, and when not  
   A new page in the docs (Start here) compares TRUSS with GitHub Actions, Jenkins, act, Dagger, Make and cron, says when to pick each, lists what TRUSS does not do (no isolation, no team server, one shell per system, no matrix builds or artifacts), and shows how to call `truss run` from your CI. The README's "Why TRUSS" and the home page ("Not a CI service") say the same in short.
 

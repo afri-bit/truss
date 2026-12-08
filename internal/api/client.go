@@ -38,7 +38,7 @@ func Dial(ctx context.Context, h home.Dir) (*Client, error) {
 	st, err := c.Status(ctx)
 	if err != nil {
 		var apiErr *StatusError
-		if errors.As(err, &apiErr) && apiErr.Code != http.StatusUnauthorized {
+		if errors.As(err, &apiErr) && apiErr.Status != http.StatusUnauthorized {
 			return nil, err
 		}
 		// A refused connection or a 401: the endpoint file is stale and the
@@ -59,9 +59,12 @@ func NewClient(ep Endpoint) *Client {
 // Endpoint returns the address and token the client uses.
 func (c *Client) Endpoint() Endpoint { return c.endpoint }
 
-// StatusError is a non-2xx answer from the daemon.
+// StatusError is a non-2xx answer from the daemon. Status is the HTTP status
+// and Code the daemon's error code; Code is empty when the daemon is older
+// than v0.4.0 or the body was not a TRUSS error.
 type StatusError struct {
-	Code    int
+	Status  int
+	Code    string
 	Message string
 }
 
@@ -95,7 +98,7 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) (*htt
 		if json.NewDecoder(resp.Body).Decode(&e) != nil || e.Message == "" {
 			e.Message = "the daemon answered " + resp.Status
 		}
-		return nil, &StatusError{Code: resp.StatusCode, Message: e.Message}
+		return nil, &StatusError{Status: resp.StatusCode, Code: e.Code, Message: e.Message}
 	}
 	if out == nil {
 		return resp, nil
@@ -256,7 +259,7 @@ func (c *Client) AppendLog(ctx context.Context, id string, offset int64, data []
 		if json.NewDecoder(resp.Body).Decode(&e) != nil || e.Message == "" {
 			e.Message = "the daemon answered " + resp.Status
 		}
-		return 0, "", &StatusError{Code: resp.StatusCode, Message: e.Message}
+		return 0, "", &StatusError{Status: resp.StatusCode, Code: e.Code, Message: e.Message}
 	}
 	next, err := strconv.ParseInt(resp.Header.Get(HeaderLogOffset), 10, 64)
 	if err != nil {

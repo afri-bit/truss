@@ -3,23 +3,54 @@
 This page is for people who write tools against the daemon. It is not part of the user documentation site: for scripts, the `--json` option of the commands is usually easier. The CLI and TRUSS Desktop use this API, and you can too.
 
 Base path `/api/v1`, JSON bodies,
-`snake_case` fields, RFC 3339 times, `Authorization: Bearer <token>` on every call. Errors are
-`{"error": "..."}` with a fitting status (`400`, `401`, `403` for a foreign `Host`, `404`, `409`, `422`, `500`, `503`
-while the daemon stops).
+`snake_case` fields, RFC 3339 times, `Authorization: Bearer <token>` on every call, including a
+path that does not exist (without the token the answer is always `401`).
+
+### Errors
+
+A failed call answers with a fitting status and `{"error": "<message>", "code": "<code>"}`. The
+message is for people and may change; **branch on `code`**. A daemon older than v0.4.0 sends no
+`code`: go by the status. A client that does not know a code goes by its status too, because codes
+are only ever added, never renamed or moved to another status. See
+[spec 035](../specs/035-daemon-api-v1/spec.md) and
+[ADR 0030](decisions/0030-daemon-api-v1-flows-paths-and-error-codes.md).
+
+| Code | Status | When |
+|---|---|---|
+| `bad_request` | 400 | a malformed request or parameter |
+| `unauthorized` | 401 | the token is missing or wrong |
+| `forbidden_host` | 403 | the `Host` is not this machine |
+| `not_local_peer` | 403 | the directory listing is asked from another machine |
+| `permission_denied` | 403 | the daemon may not read the path |
+| `not_found` | 404 | the flow, run or path does not exist |
+| `unknown_endpoint` | 404 | no such API path or method |
+| `already_exists` | 409 | the name is taken by another file |
+| `conflict` | 409 | not allowed in the run's state |
+| `too_large` | 413 | the request is over its limit |
+| `invalid_flow` | 422 | the flow file cannot run as it is |
+| `internal` | 500 | anything else (the message is `internal error`; the cause is in the daemon log) |
+| `shutting_down` | 503 | the daemon is stopping |
+
+### Flows and pipelines
+
+A flow is served under `/flows` and under `/pipelines`; the two answer the same. Prefer `/flows`.
+The old paths are kept, not deprecated, and the JSON keeps its field names (`pipeline`,
+`pipelines`) ([ADR 0021](decisions/0021-flow-is-the-word.md)). `GET /runs` takes `flow=` or
+`pipeline=`. A daemon older than v0.4.0 answers `/flows` with `404` and no code.
 
 | Method and path | Does |
 |---|---|
 | `GET /status` | Version, address, counts, limits. |
 | `GET /metrics` | CPU and memory of the machine, the daemon and each running step, plus ten minutes of host history. See [Resource figures](#resource-figures). |
 | `POST /shutdown` | Stops the daemon. |
-| `GET /pipelines` | Registered flows with schedules, step graph and last run. `name` is the name the file gives; `registered_name` is the name it was registered under, when that differs. Any call that takes `{name}` accepts either. |
-| `POST /pipelines` | Registers `{"path": "/abs/file.yaml", "name": "optional"}`. |
-| `GET /pipelines/{name}` | One flow. |
-| `DELETE /pipelines/{name}` | Unregisters it. |
-| `POST /pipelines/{name}/pause`, `/resume` | Stops or restarts its schedules. |
-| `POST /pipelines/{name}/runs` | Requests a run; answers `202` with the run. |
+| `GET /flows` (or `/pipelines`) | Registered flows with schedules, step graph and last run. `name` is the name the file gives; `registered_name` is the name it was registered under, when that differs. Any call that takes `{name}` accepts either. |
+| `POST /flows` | Registers `{"path": "/abs/file.yaml", "name": "optional"}`. |
+| `GET /flows/{name}` | One flow. |
+| `DELETE /flows/{name}` | Unregisters it. |
+| `POST /flows/{name}/pause`, `/resume` | Stops or restarts its schedules. |
+| `POST /flows/{name}/runs` | Requests a run; answers `202` with the run. |
 | `GET /fs?path=&hidden=` | Lists one directory for the register dialog: names of folders and `.yaml`/`.yml` files, never content. Empty `path` is your home. Answers `{path, parent, roots, entries[{name, kind, link}], truncated}`. See [decision 0010](decisions/0010-desktop-file-picker-lists-names-only.md). |
-| `GET /runs?pipeline=&limit=` | Runs, newest first. |
+| `GET /runs?flow=&limit=` | Runs, newest first. |
 | `GET /runs/{id}` | One run with its steps. |
 | `POST /runs/{id}/cancel` | Cancels it. |
 | `POST /runs` | Opens a *tracked local run* (see below): `{"pipeline": "name", "steps": [{"id": "a", "needs": []}]}`. Answers `201` with the run in state `running`. |

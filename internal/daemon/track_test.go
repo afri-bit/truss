@@ -187,7 +187,7 @@ func TestTrackingAPI_CancelClosesALocalRun(t *testing.T) {
 		t.Fatalf("cancel = %+v, %v", got, err)
 	}
 	var apiErr *api.StatusError
-	if _, _, err := c.AppendLog(ctx, run.ID, 0, nil); err == nil || !errors.As(err, &apiErr) || apiErr.Code != http.StatusConflict {
+	if _, _, err := c.AppendLog(ctx, run.ID, 0, nil); err == nil || !errors.As(err, &apiErr) || apiErr.Status != http.StatusConflict {
 		t.Fatalf("report after cancel: %v", err)
 	}
 }
