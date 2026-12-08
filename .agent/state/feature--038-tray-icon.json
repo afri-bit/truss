@@ -3,8 +3,8 @@
   "title": "Tray icon ADR (row 6a)",
   "tier": 2,
   "branch": "feature/038-tray-icon",
-  "status": "in_progress",
-  "step": "review findings fixed; delta review next",
+  "status": "in_review",
+  "step": "ADR PR open; reviews done; waiting for the maintainer's answers",
   "steps_done": [],
   "requirements": [
     "docs/decisions/0031-the-tray-is-its-own-program.md"
@@ -22,8 +22,11 @@
     "Tray setting notify on every failure? recommended no",
     "Token in the URL opener's arguments until a single-use code exists: accept for v0.4.0?"
   ],
-  "next_actions": [],
-  "pr": null,
+  "next_actions": [
+    "After approval: spec 038 (tray), row 6b needs the library answer and row 3b",
+    "Own branches: api.Dial loopback check, notify-send markup escape, secret removal on all notification channels"
+  ],
+  "pr": "https://github.com/afri-bit/truss/pull/43",
   "created": "2026-12-08T23:17:01Z",
-  "updated": "2026-12-08T23:20:22Z"
+  "updated": "2026-12-08T23:27:22Z"
 }
