@@ -12,9 +12,15 @@
   "specs": [],
   "owner_agent": "orchestrator",
   "blockers": [],
-  "open_questions": [],
+  "open_questions": [
+    "Library: fyne.io/systray (new modules godbus, x/sys)? recommended yes",
+    "Binary: separate truss-tray (recommended) or one truss with cgo on macOS?",
+    "Click on macOS/Windows: accept no click until packaging adds bundle and id?",
+    "Start at login: explicit install command (recommended) or with daemon install?",
+    "Tray setting notify on every failure? recommended no"
+  ],
   "next_actions": [],
   "pr": null,
   "created": "2026-12-08T23:17:01Z",
-  "updated": "2026-12-08T23:17:01Z"
+  "updated": "2026-12-08T23:19:29Z"
 }

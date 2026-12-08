@@ -1,6 +1,6 @@
 # 0027. Notifications are declared in the flow file
 
-- Status: Proposed; point 2 amended by [0031](0031-the-tray-is-its-own-program.md) (delivery through a connected tray)
+- Status: Proposed; amendment proposed in [0031](0031-the-tray-is-its-own-program.md) (point 2, delivery through a connected tray; point 4, at most once once claimed)
 - Date: 2026-11-27
 
 ## Context
@@ -15,7 +15,7 @@ secrets never reach logs.
    them is the user's consent to the processes and requests they cause: the system's notification
    tool, an HTTPS request, or the named command. Nothing is sent for a flow without the block.
 2. Desktop notifications use the system's own tool, with no new dependency. Texts are passed as
-   data (arguments, environment), never as script. (Amended by 0031: a connected tray takes the
+   data (arguments, environment), never as script. (0031 proposes: a connected tray takes the
    notification first; this is the fallback.)
 3. Webhook URLs are secrets in practice: `secret:NAME` reads them from the store, and no message
    ever quotes a URL. Plain `http` only to this machine.
