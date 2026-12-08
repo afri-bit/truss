@@ -162,7 +162,7 @@ type RegisterRequest struct {
 // no Code.
 type Error struct {
 	Message string `json:"error"`
-	Code    string `json:"code,omitempty"`
+	Code    string `json:"code"`
 }
 
 // Error codes. A code is never renamed, reused or moved to another HTTP

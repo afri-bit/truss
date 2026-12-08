@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -39,13 +40,22 @@ func (d *Daemon) handler() http.Handler {
 				writeError(w, http.StatusUnauthorized, api.CodeUnauthorized, "missing or wrong access token")
 				return
 			}
-			if err := h(w, r); err != nil {
-				p := problemFor(err)
-				if p.status == http.StatusInternalServerError {
-					d.logf("api %s %s: %v", r.Method, r.URL.Path, err)
-				}
-				writeError(w, p.status, p.code, p.msg)
+			tw := &trackWriter{ResponseWriter: w}
+			err := h(tw, r)
+			if err == nil {
+				return
 			}
+			// A write that failed (the client went away) has no answer to
+			// give and nothing to report as an internal error.
+			if tw.wrote || r.Context().Err() != nil {
+				return
+			}
+			p := problemFor(err)
+			if p.status == http.StatusInternalServerError {
+				// %q: the path and the error text can hold control characters.
+				d.logf("api %s %q: %q", r.Method, r.URL.Path, err.Error())
+			}
+			writeError(w, p.status, p.code, p.msg)
 		})
 	}
 	route("GET /status", d.getStatus)
@@ -71,9 +81,9 @@ func (d *Daemon) handler() http.Handler {
 	route("POST /runs/{id}/steps", d.reportStep)
 	route("POST /runs/{id}/log", d.appendRunLog)
 	route("POST /runs/{id}/finish", d.finishTrackedRun)
-	mux.HandleFunc(api.Prefix+"/", func(w http.ResponseWriter, _ *http.Request) {
-		writeError(w, http.StatusNotFound, api.CodeUnknownEndpoint, "no such API endpoint")
-	})
+	// Any other path under /api, of any version, is an API 404 with a code.
+	mux.HandleFunc("/api", unknownEndpoint)
+	mux.HandleFunc("/api/", unknownEndpoint)
 	mux.Handle("/", http.FileServerFS(webui.Files()))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -96,10 +106,36 @@ func (d *Daemon) handler() http.Handler {
 	})
 }
 
+func unknownEndpoint(w http.ResponseWriter, _ *http.Request) {
+	writeError(w, http.StatusNotFound, api.CodeUnknownEndpoint, "no such API endpoint")
+}
+
+// trackWriter records whether a handler began its answer, so that a failed
+// write is not followed by a second one.
+type trackWriter struct {
+	http.ResponseWriter
+	wrote bool
+}
+
+func (t *trackWriter) WriteHeader(code int) {
+	t.wrote = true
+	t.ResponseWriter.WriteHeader(code)
+}
+
+func (t *trackWriter) Write(b []byte) (int, error) {
+	t.wrote = true
+	return t.ResponseWriter.Write(b)
+}
+
+// Unwrap lets http.ResponseController reach the real writer.
+func (t *trackWriter) Unwrap() http.ResponseWriter { return t.ResponseWriter }
+
 // underAPI reports whether a request path belongs to the API, whatever its
-// version.
-func underAPI(path string) bool {
-	return path == "/api" || strings.HasPrefix(path, "/api/")
+// version. The path is cleaned first, as the mux does before it redirects,
+// so //api/v1/x and /./api/v1/x count.
+func underAPI(p string) bool {
+	p = path.Clean("/" + p)
+	return p == "/api" || strings.HasPrefix(p, "/api/")
 }
 
 func (d *Daemon) authorized(r *http.Request) bool {
@@ -215,8 +251,8 @@ func (d *Daemon) listPipelines(w http.ResponseWriter, _ *http.Request) error {
 
 func (d *Daemon) registerPipeline(w http.ResponseWriter, r *http.Request) error {
 	var req api.RegisterRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
-		return badRequest("read request: %s", err.Error())
+	if err := readJSON(w, r, &req); err != nil {
+		return err
 	}
 	if !filepath.IsAbs(req.Path) {
 		return badRequest("path must be absolute, got %q", req.Path)

@@ -4,7 +4,7 @@
   "tier": 2,
   "branch": "feature/035-daemon-api-v1",
   "status": "in_progress",
-  "step": "ADR 0030, spec and tests and code done; verify, review next",
+  "step": "review findings fixed; delta review next",
   "steps_done": [],
   "requirements": [
     "specs/035-daemon-api-v1/spec.md"
@@ -16,5 +16,5 @@
   "next_actions": [],
   "pr": null,
   "created": "2026-12-08T23:16:03Z",
-  "updated": "2026-12-08T23:16:03Z"
+  "updated": "2026-12-08T23:22:24Z"
 }

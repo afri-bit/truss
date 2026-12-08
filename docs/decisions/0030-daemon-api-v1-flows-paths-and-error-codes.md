@@ -35,8 +35,10 @@ Settled and built in v0.4.0 part 1 (spec 035):
    reused or moved to another status. A client that does not know a code goes by the HTTP status;
    an empty code (a daemon older than v0.4.0) is treated the same way.
 4. **Check order.** Host, then token for everything under `/api/` (any version), then the route.
-   A caller without the token learns nothing about which paths exist. Unknown paths and wrong
-   methods under `/api/v1` answer 404 `unknown_endpoint` to an authenticated caller.
+   A caller without the token learns nothing about which paths exist. Any other path under `/api/`
+   (any version) and any wrong method answer 404 `unknown_endpoint` to an authenticated caller. A
+   path the mux would first clean and redirect (`/api/v1//status`) is redirected to an authenticated
+   caller, as before.
 5. **An internal error answers `internal error`**, with the cause in the daemon log. Messages of
    known errors (4xx) stay as they are.
 6. **The Go client** reports `StatusError{Status, Code, Message}`. `Status` is the HTTP status

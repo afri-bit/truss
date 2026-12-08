@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-11-25
+- Revisited by [0030](0030-daemon-api-v1-flows-paths-and-error-codes.md): API paths and the run filter now also answer to "flow".
 
 ## Context
 

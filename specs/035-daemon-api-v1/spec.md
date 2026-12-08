@@ -46,12 +46,12 @@ event stream, the OpenAPI file and the written promise come in later parts and a
 | `forbidden_host` | 403 | the `Host` is not this machine |
 | `not_local_peer` | 403 | the directory listing is asked from another machine |
 | `permission_denied` | 403 | the daemon may not read the path |
-| `not_found` | 404 | the flow, run or path does not exist |
+| `not_found` | 404 | the flow, run or listed directory does not exist |
 | `unknown_endpoint` | 404 | no such API path or method |
 | `already_exists` | 409 | the name is taken by another file |
 | `conflict` | 409 | not allowed in the run's state |
 | `too_large` | 413 | the request is over its limit |
-| `invalid_flow` | 422 | the flow file cannot run as it is |
+| `invalid_flow` | 422 | the flow file cannot run as it is, or cannot be read when it is registered |
 | `internal` | 500 | anything else |
 | `shutting_down` | 503 | the daemon is stopping |
 

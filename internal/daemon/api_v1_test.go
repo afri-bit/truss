@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -18,6 +19,9 @@ import (
 	"github.com/afri-bit/truss/internal/registry"
 	"github.com/afri-bit/truss/internal/runs"
 )
+
+// noRedirects shows a redirect as the answer it is, instead of following it.
+var noRedirects = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 // reply is one answer of the daemon, read whole.
 type reply struct {
@@ -50,15 +54,18 @@ func send(t *testing.T, d *Daemon, method, path, body, token, host string) reply
 		t.Fatal(err)
 	}
 	if token != "-" {
-		if token == "" {
+		switch token {
+		case "":
 			token = d.Endpoint().Token
+		case "~": // "Bearer " with nothing after it
+			token = ""
 		}
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	if host != "" {
 		req.Host = host
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := noRedirects.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,6 +102,13 @@ func TestAPI_FlowsPathsAnswerLikePipelinesPaths(t *testing.T) {
 	for _, act := range []string{"pause", "resume"} {
 		if r := raw(t, d, "POST", api.Prefix+"/flows/hello/"+act, ""); r.status != http.StatusOK {
 			t.Errorf("%s: %d %s", act, r.status, r.body)
+		}
+	}
+	for _, act := range []string{"pause", "resume"} {
+		now := raw(t, d, "POST", api.Prefix+"/flows/hello/"+act, "")
+		old := raw(t, d, "POST", api.Prefix+"/pipelines/hello/"+act, "")
+		if now.status != http.StatusOK || old.status != now.status || !bytes.Equal(now.body, old.body) {
+			t.Errorf("%s: flows %d %s, pipelines %d %s", act, now.status, now.body, old.status, old.body)
 		}
 	}
 	if r := raw(t, d, "POST", api.Prefix+"/flows/hello/runs", ""); r.status != http.StatusAccepted {
@@ -198,20 +212,7 @@ func TestAPI_NothingAnswersWithoutTheTokenOrALocalHost(t *testing.T) {
 	for _, p := range targets {
 		for _, m := range []string{"GET", "POST", "PUT", "DELETE"} {
 			path := api.Prefix + p
-			for name, token := range map[string]string{"none": "-", "wrong": "wrong", "empty": ""} {
-				if name == "empty" { // "Bearer " with nothing after it
-					req, _ := http.NewRequest(m, "http://"+d.Endpoint().Address+path, strings.NewReader(string(reg)))
-					req.Header.Set("Authorization", "Bearer ")
-					resp, err := http.DefaultClient.Do(req)
-					if err != nil {
-						t.Fatal(err)
-					}
-					_ = resp.Body.Close()
-					if resp.StatusCode != http.StatusUnauthorized {
-						t.Errorf("%s %s with an empty token: %d", m, path, resp.StatusCode)
-					}
-					continue
-				}
+			for name, token := range map[string]string{"none": "-", "wrong": "wrong", "empty": "~"} {
 				r := send(t, d, m, path, string(reg), token, "")
 				if r.status != http.StatusUnauthorized || r.code(t) != api.CodeUnauthorized {
 					t.Errorf("%s %s, token %s: %d %s", m, path, name, r.status, r.body)
@@ -222,9 +223,22 @@ func TestAPI_NothingAnswersWithoutTheTokenOrALocalHost(t *testing.T) {
 			}
 		}
 	}
+	// The Host is checked before the token: a foreign Host without a token
+	// is a 403, not a 401.
+	if r := send(t, d, "GET", api.Prefix+"/status", "", "-", "evil.example:7878"); r.status != http.StatusForbidden || r.code(t) != api.CodeForbiddenHost {
+		t.Errorf("foreign host, no token: %d %s", r.status, r.body)
+	}
 	// Anything under /api/ is behind the token, a version that does not exist
 	// and a path the mux would redirect included.
-	for _, p := range []string{"/api/v2/x", "/api/", "/api/v1//status", "/api/v1/flows/x/../status"} {
+	for _, p := range []string{"/api", "/api/"} {
+		if r := raw(t, d, "GET", p, ""); r.status != 404 || r.code(t) != api.CodeUnknownEndpoint {
+			t.Errorf("GET %s with the token: %d %s", p, r.status, r.body)
+		}
+	}
+	if r := raw(t, d, "GET", "/api/v2/x", ""); r.status != 404 || r.code(t) != api.CodeUnknownEndpoint {
+		t.Errorf("other version, with the token: %d %s", r.status, r.body)
+	}
+	for _, p := range []string{"/api/v2/x", "/api/", "/api/v1//status", "/api/v1/flows/x/../status", "//api/v1/status", "/./api/v1/flows", "/x/../api/v1/status"} {
 		r := send(t, d, "GET", p, "", "-", "")
 		if r.status != http.StatusUnauthorized {
 			t.Errorf("GET %s without a token: %d", p, r.status)
@@ -264,5 +278,63 @@ func TestProblemFor_MapsEveryKnownErrorAndHidesTheRest(t *testing.T) {
 	p := problemFor(errors.New("open /home/someone/.truss/registry.json: boom"))
 	if p.status != 500 || p.code != api.CodeInternal || strings.Contains(p.msg, "someone") || strings.Contains(p.msg, "boom") {
 		t.Errorf("internal error shows its cause: %+v", p)
+	}
+}
+
+// FR-005: a code and its status are a promise. The literals are written out
+// here and must match the documented table; changing one is a breaking
+// change, not a refactor.
+func TestAPI_CodesAreLocked(t *testing.T) {
+	docs, err := os.ReadFile(filepath.Join("..", "..", "docs", "daemon-api.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec, err := os.ReadFile(filepath.Join("..", "..", "specs", "035-daemon-api-v1", "spec.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		got    string
+		code   string
+		status int
+	}{
+		{api.CodeBadRequest, "bad_request", 400},
+		{api.CodeUnauthorized, "unauthorized", 401},
+		{api.CodeForbiddenHost, "forbidden_host", 403},
+		{api.CodeNotLocalPeer, "not_local_peer", 403},
+		{api.CodePermissionDenied, "permission_denied", 403},
+		{api.CodeNotFound, "not_found", 404},
+		{api.CodeUnknownEndpoint, "unknown_endpoint", 404},
+		{api.CodeAlreadyExists, "already_exists", 409},
+		{api.CodeConflict, "conflict", 409},
+		{api.CodeTooLarge, "too_large", 413},
+		{api.CodeInvalidFlow, "invalid_flow", 422},
+		{api.CodeInternal, "internal", 500},
+		{api.CodeShuttingDown, "shutting_down", 503},
+	} {
+		if tc.got != tc.code {
+			t.Errorf("constant for %s is %q", tc.code, tc.got)
+		}
+		row := fmt.Sprintf("| `%s` | %d |", tc.code, tc.status)
+		if !strings.Contains(string(docs), row) || !strings.Contains(string(spec), row) {
+			t.Errorf("docs/daemon-api.md and spec 035 must both have the row %s", row)
+		}
+	}
+}
+
+// A register body over the limit is a 413 like any other, not a 400.
+func TestAPI_OversizedRegisterBodyIsTooLarge(t *testing.T) {
+	d, _ := boot(t, home.Dir(t.TempDir()), nil)
+	body := `{"path":"/x","name":"` + strings.Repeat("a", maxJSONBody) + `"}`
+	req, _ := http.NewRequest("POST", "http://"+d.Endpoint().Address+api.Prefix+"/flows", strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+d.Endpoint().Token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Skipf("the server closed the connection before the body was sent: %v", err) // seen on Windows
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, _ := io.ReadAll(resp.Body)
+	if r := (reply{resp.StatusCode, data}); r.status != 413 || r.code(t) != api.CodeTooLarge {
+		t.Errorf("%d %s", r.status, r.body)
 	}
 }

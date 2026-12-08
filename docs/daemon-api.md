@@ -4,7 +4,7 @@ This page is for people who write tools against the daemon. It is not part of th
 
 Base path `/api/v1`, JSON bodies,
 `snake_case` fields, RFC 3339 times, `Authorization: Bearer <token>` on every call, including a
-path that does not exist (without the token the answer is always `401`).
+path that does not exist: without the token any `/api/` path answers `401` (after the `Host` check, which answers `403`).
 
 ### Errors
 
@@ -22,12 +22,12 @@ are only ever added, never renamed or moved to another status. See
 | `forbidden_host` | 403 | the `Host` is not this machine |
 | `not_local_peer` | 403 | the directory listing is asked from another machine |
 | `permission_denied` | 403 | the daemon may not read the path |
-| `not_found` | 404 | the flow, run or path does not exist |
+| `not_found` | 404 | the flow, run or listed directory does not exist |
 | `unknown_endpoint` | 404 | no such API path or method |
 | `already_exists` | 409 | the name is taken by another file |
 | `conflict` | 409 | not allowed in the run's state |
 | `too_large` | 413 | the request is over its limit |
-| `invalid_flow` | 422 | the flow file cannot run as it is |
+| `invalid_flow` | 422 | the flow file cannot run as it is, or cannot be read when it is registered |
 | `internal` | 500 | anything else (the message is `internal error`; the cause is in the daemon log) |
 | `shutting_down` | 503 | the daemon is stopping |
 
