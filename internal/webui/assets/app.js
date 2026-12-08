@@ -99,7 +99,7 @@ function h(tag, attrs, ...children) {
     if (v === false || v == null) continue;
     if (k === "class") el.className = v;
     else if (k === "style") el.style.cssText = v;
-    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k.startsWith("on")) { el.addEventListener(k.slice(2), v); el.hasHandlers = true; }
     else el.setAttribute(k, v === true ? "" : v);
   }
   for (const c of children.flat(Infinity)) {
@@ -107,6 +107,38 @@ function h(tag, attrs, ...children) {
     el.append(c.nodeType ? c : document.createTextNode(String(c)));
   }
   return el;
+}
+
+// A refresh must not disturb the reader (spec 033). textSelected says whether text inside `root` is
+// selected: such a region is left alone until the selection is gone.
+function textSelected(root) {
+  const sel = getSelection();
+  return !!sel && !sel.isCollapsed && (root.contains(sel.anchorNode) || root.contains(sel.focusNode));
+}
+const sameShell = (a, b) => a.nodeType === 1 && b.nodeType === 1 && a.namespaceURI === b.namespaceURI && a.tagName === b.tagName
+  && a.attributes.length === b.attributes.length && [...a.attributes].every((at) => b.getAttribute(at.name) === at.value);
+// patch makes the children of `parent` equal to `fresh` and touches only what differs: an identical
+// subtree stays as it is (selection, scroll, open sections, focus), a changed one is replaced. An
+// element with listeners is replaced whole when it differs. An identical element keeps the listeners
+// it has, so what a listener uses must show in the element (an id, a name) or be global.
+// An element marked data-keep paints itself and is never compared.
+function patch(parent, fresh) {
+  const old = [...parent.childNodes];
+  fresh.forEach((n, i) => {
+    const o = old[i];
+    if (!o) parent.append(n);
+    else if (o.isEqualNode(n)) return;
+    else if (o.nodeType === 3 && n.nodeType === 3) o.nodeValue = n.nodeValue;
+    else if (o.nodeType === 1 && n.nodeType === 1 && o.tagName === n.tagName && o.hasAttribute("data-keep") && n.hasAttribute("data-keep")) return;
+    else if (sameShell(o, n) && !o.hasHandlers && !n.hasHandlers) patch(o, [...n.childNodes]);
+    else o.replaceWith(n);
+  });
+  old.slice(fresh.length).forEach((o) => o.remove());
+}
+// paint is replaceChildren for a region that refreshes on its own: it patches, and waits while text in it is selected.
+function paint(el, ...nodes) {
+  if (textSelected(el)) return;
+  patch(el, nodes.flat(Infinity).filter(Boolean).map((n) => (n.nodeType ? n : document.createTextNode(String(n)))));
 }
 const SVG = "http://www.w3.org/2000/svg";
 function s(tag, attrs, ...children) {
@@ -511,6 +543,7 @@ function graph(steps, statusOf, selected, onSelect, timing) {
     g.append(s("text", { x: 38, y: job ? 37 : 30 }, clip(name, t ? 15 : 20)));
     if (t) g.append(s("text", { class: "dur", x: W - 12, y: job ? 37 : 30, "text-anchor": "end" }, t));
     if (onSelect) {
+      g.hasHandlers = true;
       g.addEventListener("click", () => onSelect(st.id));
       g.setAttribute("tabindex", "0");
       g.setAttribute("aria-pressed", selected === st.id ? "true" : "false");
@@ -933,6 +966,15 @@ function setAllOpen(open) {
 function paintLog() {
   const pre = document.getElementById("log");
   if (!pre) return;
+  // Nothing new, or the reader is selecting: leave the log (and its scroll) as it is.
+  const sig = [logState.text.length, logState.done, logState.query, logState.step, JSON.stringify(logState.status), logState.ids.join(","), JSON.stringify(logState.open)].join("|");
+  if (textSelected(pre)) { logState.focusSec = ""; return; }
+  if (pre.dataset.sig === sig) {
+    logState.focusSec = "";
+    if (logState.follow) pre.scrollTop = pre.scrollHeight; // the Follow button asks for the end
+    return;
+  }
+  pre.dataset.sig = sig;
   const q = logState.query.toLowerCase();
   const frag = document.createDocumentFragment();
   let count = 0;
@@ -1004,7 +1046,7 @@ views.run = {
       pumpLog(run.id);
     }
     const select = (id) => { logState.step = logState.step === id ? "" : id; route(true); };
-    const pre = h("div", { id: "log", tabindex: "0", "aria-label": "Run log", onscroll: (e) => {
+    const pre = h("div", { id: "log", "data-keep": "", tabindex: "0", "aria-label": "Run log", onscroll: (e) => {
       const el = e.currentTarget;
       const follow = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
       if (follow !== logState.follow) { logState.follow = follow; document.getElementById("follow")?.setAttribute("aria-pressed", String(follow)); }
@@ -1065,7 +1107,7 @@ views.run = {
             icon("terminal", "sm"),
             h("strong", null, "Log"),
             logState.step ? h("span", { class: "filterchip" }, `step ${logState.step}`, h("button", { onclick: () => select(logState.step), "aria-label": "Show all" }, "Show all")) : h("span", null, "whole run"),
-            h("span", { id: "log-count", class: "mono" }),
+            h("span", { id: "log-count", class: "mono", "data-keep": "" }),
             h("span", { class: "spacer" }),
             h("input", { type: "search", id: "log-find", placeholder: "Find in log", "aria-label": "Find in log", value: logState.query, oninput: (e) => { logState.query = e.target.value; paintLog(); } }),
             h("button", { type: "button", id: "log-expand", title: "Open every card", "aria-label": "Open every card", onclick: () => setAllOpen(true) }, icon("expand", "sm")),
@@ -1484,14 +1526,14 @@ function paintNav(current) {
     a.classList.toggle("has-live", live > 0);
     let c = a.querySelector(".count");
     if (live && !c) a.append(c = h("span", { class: "count" }));
-    if (c) { if (live) { c.textContent = live; c.title = `${live} active`; } else c.remove(); }
+    if (c) { if (live) { if (c.textContent !== String(live)) { c.textContent = live; c.title = `${live} active`; } } else c.remove(); }
   }
 }
 function paintSideLive() {
   const live = shell.runs.filter(isActive);
   const box = document.getElementById("side-live");
   const focused = box.contains(document.activeElement) ? document.activeElement.getAttribute("href") : null;
-  box.replaceChildren(...[
+  paint(box, [
     h("div", { class: "side-label" }, live.length ? h("span", { class: "dot run", style: `animation-delay:${phase(1400)}` }) : null, `Active runs`, h("span", { class: "spacer" }), h("span", { class: "mono" }, live.length)),
     live.length
       ? live.slice(0, 8).map((r) => {
@@ -1501,7 +1543,7 @@ function paintSideLive() {
           statusGlyph(r.status, 12), h("span", { class: "name" }, r.pipeline), h("span", { class: "t" }, tookCompact(r) || "queued"),
           h("span", { class: "bar" }, h("i", { style: `width:${steps.length ? (done / steps.length) * 100 : 4}%` })));
       })
-      : h("div", { class: "side-empty" }, "Idle")].flat());
+      : h("div", { class: "side-empty" }, "Idle")]);
   if (focused) {
     const again = [...box.querySelectorAll("a")].find((a) => a.getAttribute("href") === focused);
     if (again) again.focus({ preventScroll: true }); else document.getElementById("nav").querySelector("a[data-route=runs]").focus({ preventScroll: true });
@@ -1516,7 +1558,8 @@ function paintCrumbs(view, arg, data) {
     out.push(p[1] && i < parts.length - 1 ? h("a", { href: p[1] }, p[0]) : h("span", { class: "here" }, p[0]));
   });
   const key = JSON.stringify(parts);
-  if (el.dataset.key === key) return; // rebuilding would drop keyboard focus on a crumb
+  // Rebuilding would drop keyboard focus or a selection; another page starts clean.
+  if (el.dataset.key === key || (textSelected(el) && lastHash === location.hash)) return;
   el.dataset.key = key;
   el.replaceChildren(...out);
 }
@@ -1548,10 +1591,10 @@ async function pollShell() {
 function paintConn() {
   const el = document.getElementById("conn");
   el.classList.toggle("demo", !!demo);
-  if (demo) el.replaceChildren(h("span", { class: "dot" }), "Demo data", h("span", { class: "lat", title: "sample data generated in this page; no daemon is contacted" }, "no daemon"));
-  else if (shell.up === false) el.replaceChildren(h("span", { class: "dot down" }), "offline");
-  else if (shell.up) el.replaceChildren(h("span", { class: "dot" }), "connected", h("span", { class: "lat" }, `${shell.latency} ms`));
-  else el.replaceChildren(h("span", { class: "dot", style: "background:var(--off);box-shadow:none" }), "connecting");
+  if (demo) paint(el, h("span", { class: "dot" }), "Demo data", h("span", { class: "lat", title: "sample data generated in this page; no daemon is contacted" }, "no daemon"));
+  else if (shell.up === false) paint(el, h("span", { class: "dot down" }), "offline");
+  else if (shell.up) paint(el, h("span", { class: "dot" }), "connected", h("span", { class: "lat" }, `${shell.latency} ms`));
+  else paint(el, h("span", { class: "dot", style: "background:var(--off);box-shadow:none" }), "connecting");
 }
 
 // ---------- routing and refresh ----------
@@ -1600,6 +1643,8 @@ async function route(force) {
     const typing = main.contains(active) && active.tagName === "INPUT" && !!active.closest("form");
     const caret = main.contains(active) && active.tagName === "INPUT" && active.type !== "checkbox" ? [active.selectionStart, active.selectionEnd] : null;
     if (picker.open || (typing && !force && lastHash === location.hash)) return;
+    // Text the reader selected stays put: this page is not repainted until the selection is gone.
+    if (!force && lastHash === location.hash && textSelected(main)) return;
     const kept = lastHash === location.hash ? focusIndex(main) : -1;
     // Controls above a field can come and go between repaints; an id outlives that, a position does not.
     const keptId = lastHash === location.hash && main.contains(active) && active.id ? active.id : "";
@@ -1609,14 +1654,18 @@ async function route(force) {
     const inLog = main.contains(active) && active.tagName === "SUMMARY" && active.closest("#log");
     if (inLog && lastHash === location.hash) logState.focusSec = active.parentElement.dataset.sec;
     paintCrumbs(view, arg, data);
-    main.replaceChildren(...view.render(data).flat(Infinity).filter(Boolean));
+    const nodes = view.render(data).flat(Infinity).filter(Boolean);
+    // The same page again: change only what differs. Another page: start clean.
+    if (lastHash === location.hash && main.firstElementChild && !main.querySelector(".gate")) patch(main, nodes);
+    else main.replaceChildren(...nodes);
     main.scrollTop = pageScroll;
     if (scroll != null && document.getElementById("log") && !logState.follow) {
       queueMicrotask(() => { document.getElementById("log").scrollTop = scroll; });
     }
     if (logState.focusSec) {
       // paintLog gives focus back to the card header once the log is painted.
-    } else if (kept >= 0) {
+    } else if (kept >= 0 && !(main.contains(active) && active.isConnected)) {
+      // Only when the focused element was replaced: a kept element still has focus.
       const target = (keptId && document.getElementById(keptId)) || main.querySelectorAll(FOCUSABLE)[kept];
       if (target) {
         target.focus({ preventScroll: true });
@@ -1652,16 +1701,16 @@ function paintDaemon(up) {
   const el = document.getElementById("daemon");
   el.classList.toggle("down", !up);
   if (!up) {
-    el.replaceChildren(h("strong", null, h("span", { class: "dot" }), "Daemon unreachable"), h("span", { class: "mono" }, "truss daemon start"));
+    paint(el, h("strong", null, h("span", { class: "dot" }), "Daemon unreachable"), h("span", { class: "mono" }, "truss daemon start"));
     return;
   }
   const st = shell.status;
   if (!st) return;
   if (demo) {
-    el.replaceChildren(h("strong", null, h("span", { class: "dot demo" }), "Demo mode"), h("span", null, "sample data, no daemon"), h("br"), h("span", { class: "mono" }, "truss desktop --demo"));
+    paint(el, h("strong", null, h("span", { class: "dot demo" }), "Demo mode"), h("span", null, "sample data, no daemon"), h("br"), h("span", { class: "mono" }, "truss desktop --demo"));
     return;
   }
-  el.replaceChildren(h("strong", null, h("span", { class: "dot" }), "Daemon running"),
+  paint(el, h("strong", null, h("span", { class: "dot" }), "Daemon running"),
     h("span", { class: "mono" }, `${st.address} · pid ${st.pid}`), h("br"), `up ${compact(Date.now() - new Date(st.started_at))} · ${st.version}`);
 }
 

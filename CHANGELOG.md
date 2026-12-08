@@ -21,6 +21,11 @@ Dates below are when a release was made. 0.1.0 is the first release.
 - A fresher amber for Desktop, the docs and the logo  
   TRUSS Desktop, the docs and the logo use TRUSS Amber `#f5a524` on warm stone instead of the muted amber on blue-grey graphite, in both the dark and the light theme. The logo is a darker amber on light backgrounds so it stays visible (specs/017-docs-site, ADR 0028).
 
+### Fixed
+
+- Desktop no longer rebuilds a page on every refresh  
+  Text you selected stays selected, panels keep their scroll, and only the parts that changed are repainted. While text is selected, that part of the page (the page, the sidebar, the log) waits until you let go (specs/033-desktop-steady-refresh).
+
 ## [0.3.0] - 2026-12-01
 
 Set it and forget it: robust runs, hooks on file changes, notifications, built-in variables, a daemon config file, one vocabulary (flow), a neater command line, `truss init` and user documentation.

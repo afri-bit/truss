@@ -46,6 +46,8 @@ test("run page: the log is one collapsible card per step", async () => {
   const run = await d.call("POST", "/pipelines/ok/runs");
   await d.waitRun(run.id);
   await page.evaluate((id) => { location.hash = "#/runs/" + id; }, run.id);
+  // The previous test's run page also has five cards: wait for this run's page first.
+  await page.locator("h1", { hasText: run.id }).waitFor();
   await page.locator("#log details.sec").first().waitFor();
   await poll(async () => (await page.locator("#log details.sec").count()) === 5, "setup, three steps and the summary");
 
@@ -218,9 +220,9 @@ test("run page: keyboard focus stays on a card header while the log updates", as
   const head = page.locator('#log details[data-sec="step:wait"] > summary');
   await head.waitFor();
   await head.focus();
-  // The page rebuilds itself on a timer; focus must survive that and the log's own repaint.
-  await page.evaluate(() => { window.__log = document.getElementById("log"); });
-  await page.waitForFunction(() => document.getElementById("log") !== window.__log, null, { timeout: 10000 });
+  // The page refreshes on a timer; focus must survive two refreshes. The log element itself now
+  // stays (spec 033), and this step prints nothing, so the log is not repainted in between.
+  await page.waitForTimeout(3500);
   await poll(async () => (await page.evaluate(() => document.activeElement.closest?.("details")?.dataset.sec)) === "step:wait", "focus back on the card header");
   await page.getByRole("button", { name: "Cancel run" }).click();
   await page.locator(".head .badge.s-cancelled").waitFor();
