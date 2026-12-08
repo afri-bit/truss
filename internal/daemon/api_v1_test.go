@@ -398,21 +398,30 @@ func TestAnswer_AnUnencodableAnswerIsALoggedInternalError(t *testing.T) {
 }
 
 // An oversized body closes the connection, as net/http does when it sees the
-// limit itself (the writer a handler gets from answer must not hide that).
+// limit itself (the writer a handler gets from answer must not hide that). It
+// covers a JSON body and a log chunk, which have their own limits.
 func TestAPI_OversizedBodyClosesTheConnection(t *testing.T) {
-	d, _ := boot(t, home.Dir(t.TempDir()), nil)
-	body := `{"pipeline":"x","steps":[],"pad":"` + strings.Repeat("a", maxJSONBody) + `"}`
-	req, _ := http.NewRequest("POST", "http://"+d.Endpoint().Address+api.Prefix+"/runs", strings.NewReader(body))
-	req.Header.Set("Authorization", "Bearer "+d.Endpoint().Token)
-	resp, err := http.DefaultClient.Do(req)
+	d, c := boot(t, home.Dir(t.TempDir()), nil)
+	run, err := c.CreateRun(context.Background(), api.CreateRunRequest{Pipeline: "x", Steps: []api.PlanStep{{ID: "a"}}})
 	if err != nil {
-		if runtime.GOOS == "windows" {
-			t.Skipf("the server closed the connection before the body was sent: %v", err)
-		}
 		t.Fatal(err)
 	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != 413 || !resp.Close {
-		t.Errorf("status %d, close %v", resp.StatusCode, resp.Close)
+	for _, tc := range []struct{ name, path, body string }{
+		{"json", "/runs", `{"pipeline":"x","steps":[],"pad":"` + strings.Repeat("a", maxJSONBody) + `"}`},
+		{"log chunk", "/runs/" + run.ID + "/log?offset=0", strings.Repeat("a", api.MaxLogChunk+1)},
+	} {
+		req, _ := http.NewRequest("POST", "http://"+d.Endpoint().Address+api.Prefix+tc.path, strings.NewReader(tc.body))
+		req.Header.Set("Authorization", "Bearer "+d.Endpoint().Token)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			if runtime.GOOS != "linux" { // Windows and macOS may reset the connection while the body is sent
+				t.Skipf("%s: the server closed the connection before the body was sent: %v", tc.name, err)
+			}
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != 413 || !resp.Close {
+			t.Errorf("%s: status %d, close %v", tc.name, resp.StatusCode, resp.Close)
+		}
 	}
 }
