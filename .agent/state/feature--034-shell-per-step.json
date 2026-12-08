@@ -3,8 +3,8 @@
   "title": "A shell per step",
   "tier": 2,
   "branch": "feature/034-shell-per-step",
-  "status": "in_progress",
-  "step": "delta findings fixed; PR next",
+  "status": "in_review",
+  "step": "PR 1 of 2 open (executor); PR 2 next",
   "steps_done": [
     "consult",
     "ADR 0029 (Proposed)",
@@ -26,9 +26,10 @@
   "blockers": [],
   "open_questions": [],
   "next_actions": [
-    "PR 2: schema key, engine, run-log line, validate warning, docs, e2e"
+    "PR 2: schema key, engine, run-log line, validate warning, docs, e2e",
+    "PR 2: schema key, engine, run-log line, validate warning, docs, e2e (after #42 merges)"
   ],
-  "pr": null,
+  "pr": "https://github.com/afri-bit/truss/pull/42",
   "created": "2026-12-08T22:26:48Z",
-  "updated": "2026-12-08T22:46:30Z"
+  "updated": "2026-12-08T22:48:58Z"
 }
