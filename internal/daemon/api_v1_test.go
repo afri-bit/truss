@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -326,22 +327,17 @@ func TestAPI_CodesAreLocked(t *testing.T) {
 	}
 }
 
-// A register body over the limit is a 413 like any other, not a 400.
+// A register body over the limit is a 413 like any other, not a 400. It goes
+// through the handler directly: no connection to reset, so no flake.
 func TestAPI_OversizedRegisterBodyIsTooLarge(t *testing.T) {
 	d, _ := boot(t, home.Dir(t.TempDir()), nil)
 	body := `{"path":"/x","name":"` + strings.Repeat("a", maxJSONBody) + `"}`
-	req, _ := http.NewRequest("POST", "http://"+d.Endpoint().Address+api.Prefix+"/flows", strings.NewReader(body))
+	req := httptest.NewRequest("POST", api.Prefix+"/flows", strings.NewReader(body))
+	req.Host = "127.0.0.1"
 	req.Header.Set("Authorization", "Bearer "+d.Endpoint().Token)
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		if runtime.GOOS == "windows" { // the server may reset the connection while the body is sent
-			t.Skipf("the server closed the connection before the body was sent: %v", err)
-		}
-		t.Fatal(err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	data, _ := io.ReadAll(resp.Body)
-	if r := (reply{resp.StatusCode, data}); r.status != 413 || r.code(t) != api.CodeTooLarge {
+	rec := httptest.NewRecorder()
+	d.handler().ServeHTTP(rec, req)
+	if r := (reply{rec.Code, rec.Body.Bytes()}); r.status != 413 || r.code(t) != api.CodeTooLarge {
 		t.Errorf("%d %s", r.status, r.body)
 	}
 }
@@ -384,5 +380,39 @@ func TestAPI_AuthenticatedUncleanPathIsRedirected(t *testing.T) {
 	d, _ := boot(t, home.Dir(t.TempDir()), nil)
 	if r := raw(t, d, "GET", "/api/v1//status", ""); r.status < 300 || r.status > 399 {
 		t.Errorf("status %d", r.status)
+	}
+}
+
+// A value that cannot be encoded is a logged 500 before any header is sent,
+// not an empty 200.
+func TestAnswer_AnUnencodableAnswerIsALoggedInternalError(t *testing.T) {
+	var log bytes.Buffer
+	d := &Daemon{opts: Options{Log: &log, Now: time.Now}}
+	rec := httptest.NewRecorder()
+	d.answer(rec, httptest.NewRequest("GET", "/api/v1/metrics", nil), func(w http.ResponseWriter, _ *http.Request) error {
+		return writeJSON(w, http.StatusOK, map[string]float64{"x": math.NaN()})
+	})
+	if rec.Code != 500 || !strings.Contains(rec.Body.String(), `"code":"internal"`) || !strings.Contains(log.String(), "unsupported value") {
+		t.Errorf("%d %s log %q", rec.Code, rec.Body, log.String())
+	}
+}
+
+// An oversized body closes the connection, as net/http does when it sees the
+// limit itself (the writer a handler gets from answer must not hide that).
+func TestAPI_OversizedBodyClosesTheConnection(t *testing.T) {
+	d, _ := boot(t, home.Dir(t.TempDir()), nil)
+	body := `{"pipeline":"x","steps":[],"pad":"` + strings.Repeat("a", maxJSONBody) + `"}`
+	req, _ := http.NewRequest("POST", "http://"+d.Endpoint().Address+api.Prefix+"/runs", strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+d.Endpoint().Token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skipf("the server closed the connection before the body was sent: %v", err)
+		}
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != 413 || !resp.Close {
+		t.Errorf("status %d, close %v", resp.StatusCode, resp.Close)
 	}
 }

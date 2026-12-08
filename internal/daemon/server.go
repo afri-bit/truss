@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"bytes"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -100,15 +101,18 @@ func (d *Daemon) answer(w http.ResponseWriter, r *http.Request, h func(http.Resp
 	if err == nil {
 		return
 	}
-	// A write that failed (the client went away) has no answer to give and
-	// nothing to report as an internal error.
-	if tw.wrote || r.Context().Err() != nil {
+	// Once the answer has begun, an error is a failed write (the client went
+	// away): there is nothing to report and no second answer to give.
+	if tw.wrote {
 		return
 	}
 	p := problemFor(err)
 	if p.status == http.StatusInternalServerError {
 		// %q: the path and the error text can hold control characters.
 		d.logf("api %s %q: %q", r.Method, r.URL.Path, err.Error())
+	}
+	if r.Context().Err() != nil {
+		return // nobody is left to answer
 	}
 	writeError(w, p.status, p.code, p.msg)
 }
@@ -210,10 +214,27 @@ func badRequest(format string, args ...any) error {
 	return &badRequestError{fmt.Sprintf(format, args...)}
 }
 
+// writeJSON answers with v. It encodes first, so a value that cannot be
+// encoded is an error before any header is sent and becomes a logged 500.
 func writeJSON(w http.ResponseWriter, status int, v any) error {
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(v); err != nil {
+		return err
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	return json.NewEncoder(w).Encode(v)
+	_, err := w.Write(buf.Bytes())
+	return err
+}
+
+// base returns the writer a handler was given by net/http. http.MaxBytesReader
+// must see that one: it asks the connection to close through a method only
+// net/http's own writer has.
+func base(w http.ResponseWriter) http.ResponseWriter {
+	if u, ok := w.(interface{ Unwrap() http.ResponseWriter }); ok {
+		return u.Unwrap()
+	}
+	return w
 }
 
 func writeError(w http.ResponseWriter, status int, code, msg string) {
@@ -450,7 +471,7 @@ const maxJSONBody = 1 << 20
 // readJSON decodes a request body into v. A body over maxJSONBody is a 413
 // and an unreadable one a 400.
 func readJSON(w http.ResponseWriter, r *http.Request, v any) error {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody))
+	dec := json.NewDecoder(http.MaxBytesReader(base(w), r.Body, maxJSONBody))
 	if err := dec.Decode(v); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
@@ -491,7 +512,7 @@ func (d *Daemon) appendRunLog(w http.ResponseWriter, r *http.Request) error {
 	if err != nil || offset < 0 {
 		return badRequest("offset must be a whole number of at least 0")
 	}
-	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, api.MaxLogChunk))
+	data, err := io.ReadAll(http.MaxBytesReader(base(w), r.Body, api.MaxLogChunk))
 	if err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
