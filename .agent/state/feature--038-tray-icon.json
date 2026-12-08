@@ -4,23 +4,26 @@
   "tier": 2,
   "branch": "feature/038-tray-icon",
   "status": "in_progress",
-  "step": "ADR drafted; consult done; review next",
+  "step": "review findings fixed; delta review next",
   "steps_done": [],
   "requirements": [
     "docs/decisions/0031-the-tray-is-its-own-program.md"
   ],
   "specs": [],
   "owner_agent": "orchestrator",
-  "blockers": [],
+  "blockers": [
+    "Row 6b waits for the maintainer's answer on library and binary"
+  ],
   "open_questions": [
     "Library: fyne.io/systray (new modules godbus, x/sys)? recommended yes",
     "Binary: separate truss-tray (recommended) or one truss with cgo on macOS?",
     "Click on macOS/Windows: accept no click until packaging adds bundle and id?",
     "Start at login: explicit install command (recommended) or with daemon install?",
-    "Tray setting notify on every failure? recommended no"
+    "Tray setting notify on every failure? recommended no",
+    "Token in the URL opener's arguments until a single-use code exists: accept for v0.4.0?"
   ],
   "next_actions": [],
   "pr": null,
   "created": "2026-12-08T23:17:01Z",
-  "updated": "2026-12-08T23:19:29Z"
+  "updated": "2026-12-08T23:20:22Z"
 }
