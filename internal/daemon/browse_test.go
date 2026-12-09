@@ -109,7 +109,7 @@ func TestBrowse_RejectsBadPaths(t *testing.T) {
 	for name, tc := range cases {
 		_, err := c.Browse(context.Background(), tc.path, false)
 		var se *api.StatusError
-		if err == nil || !asStatus(err, &se) || se.Code != tc.code {
+		if err == nil || !asStatus(err, &se) || se.Status != tc.code {
 			t.Errorf("%s: err = %v, want status %d", name, err, tc.code)
 		}
 	}

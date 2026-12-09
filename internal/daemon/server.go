@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"bytes"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -35,25 +37,27 @@ func (d *Daemon) handler() http.Handler {
 	route := func(pattern string, h func(http.ResponseWriter, *http.Request) error) {
 		method, path, _ := strings.Cut(pattern, " ")
 		mux.HandleFunc(method+" "+api.Prefix+path, func(w http.ResponseWriter, r *http.Request) {
-			if !d.authorized(r) {
-				writeError(w, http.StatusUnauthorized, "missing or wrong access token")
+			if !d.authorized(r) { // already checked in front of the mux; kept as a second lock
+				writeError(w, http.StatusUnauthorized, api.CodeUnauthorized, "missing or wrong access token")
 				return
 			}
-			if err := h(w, r); err != nil {
-				writeError(w, statusFor(err), err.Error())
-			}
+			d.answer(w, r, h)
 		})
 	}
 	route("GET /status", d.getStatus)
 	route("GET /metrics", d.getMetrics)
 	route("POST /shutdown", d.postShutdown)
-	route("GET /pipelines", d.listPipelines)
-	route("POST /pipelines", d.registerPipeline)
-	route("GET /pipelines/{name}", d.getPipeline)
-	route("DELETE /pipelines/{name}", d.unregisterPipeline)
-	route("POST /pipelines/{name}/pause", d.pausePipeline(true))
-	route("POST /pipelines/{name}/resume", d.pausePipeline(false))
-	route("POST /pipelines/{name}/runs", d.triggerRun)
+	// A flow is served under /flows and, as released, under /pipelines: one
+	// table, so the two cannot differ (ADR 0030). The JSON keeps its names.
+	for _, base := range []string{"/flows", "/pipelines"} {
+		route("GET "+base, d.listPipelines)
+		route("POST "+base, d.registerPipeline)
+		route("GET "+base+"/{name}", d.getPipeline)
+		route("DELETE "+base+"/{name}", d.unregisterPipeline)
+		route("POST "+base+"/{name}/pause", d.pausePipeline(true))
+		route("POST "+base+"/{name}/resume", d.pausePipeline(false))
+		route("POST "+base+"/{name}/runs", d.triggerRun)
+	}
 	route("GET /fs", d.browse)
 	route("GET /runs", d.listRuns)
 	route("GET /runs/{id}", d.getRun)
@@ -63,22 +67,86 @@ func (d *Daemon) handler() http.Handler {
 	route("POST /runs/{id}/steps", d.reportStep)
 	route("POST /runs/{id}/log", d.appendRunLog)
 	route("POST /runs/{id}/finish", d.finishTrackedRun)
-	mux.HandleFunc(api.Prefix+"/", func(w http.ResponseWriter, _ *http.Request) {
-		writeError(w, http.StatusNotFound, "no such API endpoint")
-	})
+	// Any other path under /api, of any version, is an API 404 with a code.
+	mux.HandleFunc("/api", unknownEndpoint)
+	mux.HandleFunc("/api/", unknownEndpoint)
 	mux.Handle("/", http.FileServerFS(webui.Files()))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !localHost(r.Host) {
-			writeError(w, http.StatusForbidden, "this daemon only answers requests addressed to this machine")
+			writeError(w, http.StatusForbidden, api.CodeForbiddenHost, "this daemon only answers requests addressed to this machine")
 			return
 		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
 		w.Header().Set("Cache-Control", "no-store")
+		// Everything under /api/ needs the token before the mux looks at the
+		// path, so a caller without it cannot tell a route from a typo, and a
+		// path the mux would redirect is not answered either.
+		if underAPI(r.URL.Path) && !d.authorized(r) {
+			writeError(w, http.StatusUnauthorized, api.CodeUnauthorized, "missing or wrong access token")
+			return
+		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+// answer runs an API handler and turns the error it returns into the coded
+// answer. An error that no code maps is logged with its cause and answered
+// without it.
+func (d *Daemon) answer(w http.ResponseWriter, r *http.Request, h func(http.ResponseWriter, *http.Request) error) {
+	tw := &trackWriter{ResponseWriter: w}
+	err := h(tw, r)
+	if err == nil {
+		return
+	}
+	// Once the answer has begun, an error is a failed write (the client went
+	// away): there is nothing to report and no second answer to give.
+	if tw.wrote {
+		return
+	}
+	p := problemFor(err)
+	if p.status == http.StatusInternalServerError {
+		// %q: the path and the error text can hold control characters.
+		d.logf("api %s %q: %q", r.Method, r.URL.Path, err.Error())
+	}
+	if r.Context().Err() != nil {
+		return // nobody is left to answer
+	}
+	writeError(w, p.status, p.code, p.msg)
+}
+
+func unknownEndpoint(w http.ResponseWriter, _ *http.Request) {
+	writeError(w, http.StatusNotFound, api.CodeUnknownEndpoint, "no such API endpoint")
+}
+
+// trackWriter records whether a handler began its answer, so that a failed
+// write is not followed by a second one.
+type trackWriter struct {
+	http.ResponseWriter
+	wrote bool
+}
+
+func (t *trackWriter) WriteHeader(code int) {
+	t.wrote = true
+	t.ResponseWriter.WriteHeader(code)
+}
+
+func (t *trackWriter) Write(b []byte) (int, error) {
+	t.wrote = true
+	return t.ResponseWriter.Write(b)
+}
+
+// Unwrap lets http.ResponseController reach the real writer.
+func (t *trackWriter) Unwrap() http.ResponseWriter { return t.ResponseWriter }
+
+// underAPI reports whether a request path belongs to the API, whatever its
+// version. The path is cleaned first, as the mux does before it redirects,
+// so //api/v1/x and /./api/v1/x count.
+func underAPI(p string) bool {
+	p = path.Clean("/" + p)
+	return p == "/api" || strings.HasPrefix(p, "/api/")
 }
 
 func (d *Daemon) authorized(r *http.Request) bool {
@@ -98,33 +166,44 @@ func localHost(hostport string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// statusFor maps an error to an HTTP status.
-func statusFor(err error) int {
+// problem is how an error is answered: the HTTP status, a stable code chosen
+// here (never built from the error text) and a message.
+type problem struct {
+	status int
+	code   string
+	msg    string
+}
+
+// problemFor maps an error to its answer. The message of an error nothing
+// maps stays out of the answer: it can carry paths and system text, and goes
+// to the daemon log instead.
+func problemFor(err error) problem {
 	var invalid *invalidError
 	var bad *badRequestError
 	var coded *statusError
 	var tooBig *http.MaxBytesError
+	answer := func(status int, code string) problem { return problem{status, code, err.Error()} }
 	switch {
 	case errors.Is(err, registry.ErrNotFound), errors.Is(err, runs.ErrNotFound):
-		return http.StatusNotFound
+		return answer(http.StatusNotFound, api.CodeNotFound)
 	case errors.Is(err, registry.ErrExists):
-		return http.StatusConflict
+		return answer(http.StatusConflict, api.CodeAlreadyExists)
 	case errors.Is(err, runs.ErrClosed):
-		return http.StatusServiceUnavailable
+		return answer(http.StatusServiceUnavailable, api.CodeShuttingDown)
 	case errors.Is(err, runs.ErrConflict):
-		return http.StatusConflict
+		return answer(http.StatusConflict, api.CodeConflict)
 	case errors.Is(err, runs.ErrInvalid):
-		return http.StatusBadRequest
+		return answer(http.StatusBadRequest, api.CodeBadRequest)
 	case errors.Is(err, runs.ErrTooLarge), errors.As(err, &tooBig):
-		return http.StatusRequestEntityTooLarge
+		return answer(http.StatusRequestEntityTooLarge, api.CodeTooLarge)
 	case errors.As(err, &invalid):
-		return http.StatusUnprocessableEntity
+		return answer(http.StatusUnprocessableEntity, api.CodeInvalidFlow)
 	case errors.As(err, &bad):
-		return http.StatusBadRequest
+		return answer(http.StatusBadRequest, api.CodeBadRequest)
 	case errors.As(err, &coded):
-		return coded.code
+		return problem{coded.status, coded.code, coded.msg}
 	}
-	return http.StatusInternalServerError
+	return problem{http.StatusInternalServerError, api.CodeInternal, "internal error"}
 }
 
 type badRequestError struct{ msg string }
@@ -135,14 +214,31 @@ func badRequest(format string, args ...any) error {
 	return &badRequestError{fmt.Sprintf(format, args...)}
 }
 
+// writeJSON answers with v. It encodes first, so a value that cannot be
+// encoded is an error before any header is sent and becomes a logged 500.
 func writeJSON(w http.ResponseWriter, status int, v any) error {
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(v); err != nil {
+		return err
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	return json.NewEncoder(w).Encode(v)
+	_, err := w.Write(buf.Bytes())
+	return err
 }
 
-func writeError(w http.ResponseWriter, status int, msg string) {
-	_ = writeJSON(w, status, api.Error{Message: msg})
+// base returns the writer a handler was given by net/http. http.MaxBytesReader
+// must see that one: it asks the connection to close through a method only
+// net/http's own writer has.
+func base(w http.ResponseWriter) http.ResponseWriter {
+	if u, ok := w.(interface{ Unwrap() http.ResponseWriter }); ok {
+		return u.Unwrap()
+	}
+	return w
+}
+
+func writeError(w http.ResponseWriter, status int, code, msg string) {
+	_ = writeJSON(w, status, api.Error{Message: msg, Code: code})
 }
 
 // getMetrics returns the latest resource sample (spec 015).
@@ -183,8 +279,8 @@ func (d *Daemon) listPipelines(w http.ResponseWriter, _ *http.Request) error {
 
 func (d *Daemon) registerPipeline(w http.ResponseWriter, r *http.Request) error {
 	var req api.RegisterRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
-		return badRequest("read request: %s", err.Error())
+	if err := readJSON(w, r, &req); err != nil {
+		return err
 	}
 	if !filepath.IsAbs(req.Path) {
 		return badRequest("path must be absolute, got %q", req.Path)
@@ -311,7 +407,15 @@ func (d *Daemon) listRuns(w http.ResponseWriter, r *http.Request) error {
 		limit = n
 	}
 	var names []string
-	if name := r.URL.Query().Get("pipeline"); name != "" {
+	// ?flow= is the name of v0.4.0; ?pipeline= stays (ADR 0030).
+	q := r.URL.Query()
+	name := q.Get("flow")
+	if old := q.Get("pipeline"); name == "" {
+		name = old
+	} else if old != "" && old != name {
+		return badRequest("flow and pipeline name different flows; use flow")
+	}
+	if name != "" {
 		names = d.historyNames(name)
 	}
 	shown := d.names()
@@ -367,7 +471,7 @@ const maxJSONBody = 1 << 20
 // readJSON decodes a request body into v. A body over maxJSONBody is a 413
 // and an unreadable one a 400.
 func readJSON(w http.ResponseWriter, r *http.Request, v any) error {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody))
+	dec := json.NewDecoder(http.MaxBytesReader(base(w), r.Body, maxJSONBody))
 	if err := dec.Decode(v); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
@@ -408,7 +512,7 @@ func (d *Daemon) appendRunLog(w http.ResponseWriter, r *http.Request) error {
 	if err != nil || offset < 0 {
 		return badRequest("offset must be a whole number of at least 0")
 	}
-	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, api.MaxLogChunk))
+	data, err := io.ReadAll(http.MaxBytesReader(base(w), r.Body, api.MaxLogChunk))
 	if err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {

@@ -27,8 +27,9 @@ const (
 // statusError carries an HTTP status for an error that is not one of the
 // domain errors statusFor knows.
 type statusError struct {
-	code int
-	msg  string
+	status int
+	code   string
+	msg    string
 }
 
 func (e *statusError) Error() string { return e.msg }
@@ -37,7 +38,7 @@ func (e *statusError) Error() string { return e.msg }
 // and of .yaml/.yml files, never content, size or time. See ADR 0010.
 func (d *Daemon) browse(w http.ResponseWriter, r *http.Request) error {
 	if !loopbackPeer(r.RemoteAddr) {
-		return &statusError{http.StatusForbidden, "the directory listing is only available to this machine"}
+		return &statusError{http.StatusForbidden, api.CodeNotLocalPeer, "the directory listing is only available to this machine"}
 	}
 	path := r.URL.Query().Get("path")
 	if path == "" {
@@ -179,9 +180,9 @@ func browseRoots() []string {
 func browseError(path string, err error) error {
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return &statusError{http.StatusNotFound, fmt.Sprintf("%q does not exist", path)}
+		return &statusError{http.StatusNotFound, api.CodeNotFound, fmt.Sprintf("%q does not exist", path)}
 	case errors.Is(err, fs.ErrPermission):
-		return &statusError{http.StatusForbidden, fmt.Sprintf("no permission to read %q", path)}
+		return &statusError{http.StatusForbidden, api.CodePermissionDenied, fmt.Sprintf("no permission to read %q", path)}
 	}
 	return badRequest("cannot list %q", path)
 }

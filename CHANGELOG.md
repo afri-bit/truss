@@ -11,11 +11,17 @@ Dates below are when a release was made. 0.1.0 is the first release.
 
 ### Added
 
+- Daemon API: `/flows` paths and error codes  
+  The daemon answers `/api/v1/flows...` as it does `/api/v1/pipelines...` (old paths and JSON field names are kept), `GET /runs` takes `flow=`, and every error body is now `{"error": "...", "code": "..."}` with a stable code (see `docs/daemon-api.md`; specs/035-daemon-api-v1, ADR 0030).
+- A shell per step  
+  A step, a job or the flow can say which shell runs its commands: `shell: bash`, `sh`, `pwsh`, `powershell` or `cmd`. The nearest setting wins (step, job, flow), so one flow can mix shells. Without `shell` nothing changes. TRUSS finds the shell on its own `PATH` and never takes a path, so a flow cannot name a program; on Windows it skips the WSL launcher and uses Git for Windows' `bash`. A shell that is not installed fails the step before it starts, with no exit code, and `truss validate` warns about it. The command text is passed as written, with no `-e` or `-ExecutionPolicy` added. The run log shows the shell on the line after a step that sets it (specs/034-shell-per-step, ADR 0029).
 - TRUSS and other tools: why TRUSS, and when not  
   A new page in the docs (Start here) compares TRUSS with GitHub Actions, Jenkins, act, Dagger, Make and cron, says when to pick each, lists what TRUSS does not do (no isolation, no team server, one shell per system, no matrix builds or artifacts), and shows how to call `truss run` from your CI. The README's "Why TRUSS" and the home page ("Not a CI service") say the same in short.
 
 ### Changed
 
+- Daemon API: stricter answers without the token  
+  Any `/api/...` path called without the token now answers `401`, where an unknown path answered `404` (or a redirect), so a caller without the token cannot list routes. An internal error's message is `internal error` and no longer carries system text; the cause is in the daemon log. In `internal/api`, `StatusError.Code` (the HTTP status) is now `Status`, and `Code` is the string code.
 - Home page, README and overview use one story and one word  
   The site's home page says "flows" where it said "pipelines" (title, hero, sample file and output, Desktop mock). The README names v0.3.0 as the latest release and starts with `truss init`, and the roadmap no longer lists hooks, which shipped. The overview no longer says "workflow".
 - A fresher amber for Desktop, the docs and the logo  
