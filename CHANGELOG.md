@@ -21,6 +21,9 @@ Dates below are when a release was made. 0.1.0 is the first release.
 - A fresher amber for Desktop, the docs and the logo  
   TRUSS Desktop, the docs and the logo use TRUSS Amber `#f5a524` on warm stone instead of the muted amber on blue-grey graphite, in both the dark and the light theme. The logo is a darker amber on light backgrounds so it stays visible (specs/017-docs-site, ADR 0028).
 
+- Neutral gray instead of warm stone, and a hero that builds the flow  
+  Desktop and the site use white and light gray in the light theme and a standard dark gray in the dark theme; the amber, the status and chart colors and the logo stay. Cards, the sidebar and the page are no longer tinted yellow, and the background grid is gone. The home page's hero now places the flow's step blocks one by one, connects them and then runs the flow (specs/017-docs-site, ADR 0029).
+
 ### Fixed
 
 - Desktop no longer rebuilds a page on every refresh  

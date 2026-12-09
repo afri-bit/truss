@@ -39,9 +39,10 @@ file, the CLI and the daemon API do not change, and building TRUSS never needs N
   files to GitHub, draws ```` ```mermaid ```` blocks as diagrams and copies the logo, images and
   Desktop's fonts. Generated files are ignored by git. With `SYNC_STRICT=1` a link to a file that does
   not exist fails the build.
-- **FR-003** The brand is TRUSS Amber on warm stone ([ADR 0028](../../docs/decisions/0028-truss-amber-on-warm-stone.md)): the colours of TRUSS Desktop and the logo, set in IBM
-  Plex, replacing Starlight's default theme in both schemes, code blocks included (they use syntax
-  themes made from the brand palette). No violet appears anywhere. Text pairs are at least 4.5:1.
+- **FR-003** The brand is TRUSS Amber on neutral gray ([ADR 0029](../../docs/decisions/0029-truss-amber-on-neutral-gray.md)): the colours of TRUSS Desktop and the logo, set in IBM
+  Plex, replacing Starlight's default theme in both schemes, code blocks included (Starlight's own Expressive Code and
+  default syntax themes, on the brand's block background). No violet in the brand's own colours (the default syntax
+  themes use it for a few rare tokens). Text pairs are at least 4.5:1.
   The docs follow the system scheme; the home page is dark.
 - **FR-004** The home page is complete without script: every picture is drawn in its finished
   state. Under reduced motion nothing moves. It moves in four places only: the hero's entrance (once),
@@ -111,9 +112,17 @@ the build start without warnings (an `i18n` collection, a 404 page and a chunk l
 The palette is TRUSS Amber `#f5a524` on warm stone `#0b0a09` (light `#f6f5f3`), replacing amber
 `#eaa53e` on graphite ([ADR 0028](../../docs/decisions/0028-truss-amber-on-warm-stone.md)). The docs'
 light accent is `#a85a00` (white text on it is 5.1:1, up from about 4.5:1). The logo, the favicon and
-the code-block themes follow. FR-003 holds as written otherwise: no violet, text pairs 4.5:1 or more.
+the code-block themes follow (superseded 2026-12-09: code blocks use Starlight's defaults). FR-003 holds as written otherwise: no violet, text pairs 4.5:1 or more.
 
 Verified for the amendment: every colour in the changed style and logo files (218 values) is
 outside hues 255 to 335; WCAG ratios were computed for the token pairs (lowest docs text pair 5.09:1,
 white on the light accent); the site tests and `npm run build` with `SYNC_STRICT=1` pass. Not re-run:
 the browser scan of computed colours on every page described under Verification above.
+
+## Amendment (2026-12-09)
+
+The neutrals are gray with no hue ([ADR 0029](../../docs/decisions/0029-truss-amber-on-neutral-gray.md)):
+the amber, the status colors and the logo are unchanged. The home page has no background grid. The
+hero's run now opens by building the flow: its step blocks drop onto the canvas one by one, the lines
+connect them, then the run plays (the replay is still paused by the pause button; under reduced motion
+and without script the finished picture stands, as FR-004 says).
