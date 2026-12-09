@@ -202,7 +202,7 @@ func (t *tracker) lost(status string) {
 // fail handles a report that did not get through.
 func (t *tracker) fail(ctx context.Context, err error) {
 	var se *api.StatusError
-	if errors.As(err, &se) && se.Code == 409 {
+	if errors.As(err, &se) && se.Status == 409 {
 		if run, runErr := t.c.Run(ctx, t.id); runErr == nil && run.Status != api.RunRunning {
 			t.lost(run.Status)
 			return

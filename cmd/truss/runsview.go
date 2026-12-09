@@ -277,7 +277,7 @@ func (in invocation) runShow(ctx context.Context, args []string) int {
 	run, err := c.Run(ctx, id)
 	if err != nil {
 		var status *api.StatusError
-		if errors.As(err, &status) && status.Code == http.StatusNotFound {
+		if errors.As(err, &status) && status.Status == http.StatusNotFound {
 			return in.fail(fmt.Errorf("no run %q (list runs with: truss runs)", id))
 		}
 		return in.fail(err)

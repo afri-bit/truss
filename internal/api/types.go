@@ -157,10 +157,31 @@ type RegisterRequest struct {
 	Name string `json:"name,omitempty"`
 }
 
-// Error is the body of every non-2xx response.
+// Error is the body of every non-2xx response. Message is for people and may
+// change; Code is the contract (ADR 0030). A daemon older than v0.4.0 sends
+// no Code.
 type Error struct {
 	Message string `json:"error"`
+	Code    string `json:"code"`
 }
+
+// Error codes. A code is never renamed, reused or moved to another HTTP
+// status; a client that does not know a code goes by the status.
+const (
+	CodeBadRequest       = "bad_request"       // 400
+	CodeUnauthorized     = "unauthorized"      // 401: missing or wrong token
+	CodeForbiddenHost    = "forbidden_host"    // 403: the Host is not this machine
+	CodeNotLocalPeer     = "not_local_peer"    // 403: the caller is not on this machine
+	CodePermissionDenied = "permission_denied" // 403: the daemon may not read the path
+	CodeNotFound         = "not_found"         // 404: a flow, run or listed directory that does not exist
+	CodeUnknownEndpoint  = "unknown_endpoint"  // 404: no such API path or method
+	CodeAlreadyExists    = "already_exists"    // 409: the name is taken by another file
+	CodeConflict         = "conflict"          // 409: not allowed in the run's state
+	CodeTooLarge         = "too_large"         // 413
+	CodeInvalidFlow      = "invalid_flow"      // 422: the flow file cannot run as it is, or be read at registration
+	CodeInternal         = "internal"          // 500
+	CodeShuttingDown     = "shutting_down"     // 503
+)
 
 // Endpoint is what a running daemon writes to its home directory so that
 // clients on the same machine, run by the same user, can reach it.

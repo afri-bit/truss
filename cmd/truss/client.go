@@ -75,7 +75,7 @@ func (in invocation) register(ctx context.Context) int {
 		if err != nil {
 			msg := err.Error()
 			var status *api.StatusError
-			if errors.As(err, &status) && status.Code == http.StatusConflict {
+			if errors.As(err, &status) && status.Status == http.StatusConflict {
 				if all {
 					msg += "; register it alone with `truss register <flow> --name <other>`"
 				} else {
