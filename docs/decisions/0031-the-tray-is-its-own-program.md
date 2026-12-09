@@ -35,14 +35,15 @@ unmaintained. A shim of our own (D-Bus, Win32, Cocoa) would rewrite the library 
 on macOS. Three modules are new to `go.mod` (it has only `yaml.v3`): pin tags, commit `go.sum`, run
 `go mod verify` and `govulncheck` in CI.
 
-**2. Build: a separate `truss-tray` program (recommended).** Only macOS needs cgo.
+**2. Build: a separate `truss-tray` program (decided by the maintainer, 2026-12-09).** Only macOS
+needs cgo.
 
 | | One `truss` with cgo on macOS | Separate `truss-tray` |
 |---|---|---|
 | Release | Cocoa cannot be built on the Linux runner: darwin builds move to a macOS runner; 0013 no longer holds for `truss` and the daemon | `truss` and the daemon stay `CGO_ENABLED=0`; only darwin `truss-tray` needs a macOS runner |
 | `go install` | a Mac needs the Xcode tools | `truss` unchanged; on a Mac `truss-tray` needs the Xcode tools |
 | Daemon | links Cocoa and the library into the process that runs steps | no tray code in it |
-| Windows | a console window at login | a GUI program (`-H=windowsgui`); no stdout, so messages go to its log |
+| Windows | a console window when it starts | a GUI program (`-H=windowsgui`); no stdout, so messages go to its log |
 | Cost | one file | two files per archive; versions must match (the tray refuses write actions when they differ); Homebrew and Scoop install both |
 
 Packaging (row 7 of [the plan](../plan-0.4.0.md)) ships both in one archive per OS. `cmd/truss` must not import the library or
@@ -65,14 +66,10 @@ a menu click (0008), without a console window on Windows. Quit ends only the tra
 **4. Starting it.** `truss desktop` starts `truss-tray` detached (as the daemon is) when a display
 exists and none runs; `--no-tray` skips it; `--no-open` and `--demo` never start it. It is found only
 beside the running `truss` (`truss-tray.exe` on Windows), symbolic links resolved, never on `PATH`;
-the same rule finds `truss` from the tray. Start at login is an explicit command, separate from the
-daemon's, that extends [0008](0008-login-start-is-per-user-and-marker-owned.md): per user, a marker,
-no shell, the TRUSS home recorded with each format's own quoting, golden tested. 0008's marker text
-and its list of three programs grow for the tray; spec 038 fixes both. `truss desktop` never installs
-it: this reads the milestone's "starts at login" as opt-in (question 4). A graphical session is
-needed, so: an autostart desktop entry on Linux, a launchd agent for the graphical session on macOS,
-a per-user logon entry (run only when the user is logged on) on Windows. Spec 038 fixes the command,
-the display check, the lock and the Windows entry per system. None is tried yet.
+the same rule finds `truss` from the tray. There is no start at login for the tray in v0.4.0
+(maintainer, 2026-12-09): it starts only through `truss desktop`, and a login item can follow later
+under the rules of [0008](0008-login-start-is-per-user-and-marker-owned.md). Spec 038 fixes the
+display check and the lock per system. None is tried yet.
 
 **5. Notifications through the tray (amends 0027 point 2 and, once claimed, point 4).**
 The daemon sends a `notification` event (id, run, flow, outcome, title, text) only to event-stream
@@ -89,7 +86,7 @@ actions); the notification carries no token, the tray builds the address on clic
 Windows the tray does not declare notifications in v0.4.0 (it still gets run events for its icon):
 showing one would start another program, and a click needs an application bundle or id that
 packaging does not give yet. The daemon keeps the OS tool there, so it shows as the system tool
-and not as TRUSS (question 3). Which runs notify stays as 0027 says. The marker, event and claim
+and not as TRUSS (question 2). Which runs notify stays as 0027 says. The marker, event and claim
 call are 6d's scope on top of row 3's stream. Secrets are removed from the text once, before every
 channel, in `notify`: today none is (`internal/daemon/notify.go:36` copies the reason), so that is a
 separate branch before 6d, a change to spec 030 FR-006.
@@ -121,7 +118,7 @@ start the daemon and open a URL as below. It may not:
 The opener puts the token in its arguments, as `truss desktop` does today (`docs/daemon.md`): if
 no browser runs yet, for as long as that browser runs, and now on every "open Desktop" and
 notification click. A short-lived single-use code would end it and is an open follow-up for the
-daemon API (question 5). Any process of the same user can click the tray's menu over D-Bus, register
+daemon API (question 3). Any process of the same user can click the tray's menu over D-Bus, register
 as a tray or claim notifications: the trust level of the token. Starting the daemon from the tray
 gives it the session's environment, not the login shell's; spec 038 says so.
 
@@ -132,7 +129,7 @@ gives it the session's environment, not the login shell's; spec 038 says so.
 - Bad: two programs per release, a version check, a macOS runner for darwin `truss-tray`, three
   new modules. On GNOME without the extension the tray shows nothing and logs why. The milestone's
   "shown as TRUSS, a click opens the run" holds on Linux only. Nothing per-system here (clicks,
-  the missing icon, login entries, the lock, `windowsgui`) is tried yet.
+  the missing icon, the lock, `windowsgui`) is tried yet.
 - Amends 0027 point 2 and point 4 (claimed only); its status line says "proposed". Spec 030
   (FR-003, FR-006, Limits) follows with spec 038, and the glossary entry "TRUSS Desktop".
 - Follow-ups, each its own branch: a loopback check in `api.Dial` (it sends the token without
@@ -142,14 +139,13 @@ gives it the session's environment, not the login shell's; spec 038 says so.
 
 ## Questions for the maintainer
 
+Decided on 2026-12-09: a separate `truss-tray` (item 2) and no start at login for the tray.
+
 1. **Library.** Recommended `fyne.io/systray` (adds `godbus/dbus` and `x/sys`).
-2. **Binary.** Recommended separate `truss-tray`: two files, a version check, a macOS runner.
-3. **macOS and Windows.** Accept the OS tool, no click, shown as the system tool and not as TRUSS
+2. **macOS and Windows.** Accept the OS tool, no click, shown as the system tool and not as TRUSS
    in v0.4.0, or add an application bundle and id to the packaging row?
-4. **Start at login.** Recommended an explicit install command. Or should `truss daemon install`
-   also install the tray?
-5. **Token in the opener's arguments** (visible to other users of the machine for as long as the
+3. **Token in the opener's arguments** (visible to other users of the machine for as long as the
    browser runs, on each click) until a single-use code exists: accept for v0.4.0?
-6. **"Notify on every failure" in the tray.** Recommended no: it would revisit 0027 (only a
+4. **"Notify on every failure" in the tray.** Recommended no: it would revisit 0027 (only a
    `notify:` block notifies). If wanted, a daemon-wide default in the daemon configuration is the one
    place for it, shown only in the tray, never through the OS tool.

@@ -145,7 +145,7 @@ Scope agreed with the maintainer on 2026-12-07. Spec numbers are given when each
 | A steady Desktop | A refresh no longer rebuilds the page: selected text, scroll inside panels and open sections stay. Only what changed is repainted; nothing is repainted while text is selected. Today every refresh (1.5 s by default) rebuilds the view, so selected text is lost and parts of the page jump | `desktop-steady-refresh` | 1 (bug) | Planned |
 | The flow file at hand | A flow's page shows its file: the path as a link, the content read-only with line numbers, "Copy path", and "Open in editor" (VS Code link, or the system's default app). The daemon shows only files that are registered | `open-flow-file` | 2 (daemon API) | Planned |
 | A clean daemon API | The API the CLI, Desktop and a coming VS Code extension share: `flows` paths beside `pipelines` (revisits decision 0021; new ADR), an event stream so clients stop polling, one error shape with codes, a machine-readable description (OpenAPI), and a written compatibility promise for `/api/v1`. Desktop moves to the event stream | `daemon-api-v1` | 2 | Planned |
-| A tray icon | An icon that shows whether the daemon runs and how the last runs went, a menu to open TRUSS Desktop, run or pause a flow and start or stop the daemon, and the desktop notifications of runs. `truss desktop` opens TRUSS Desktop as today and also starts the tray where there is a display (`--no-tray` skips it); the tray also starts at login on a desktop. See Decisions | `tray-icon` | 2 (new dependency, CLI) | Planned |
+| A tray icon | An icon that shows whether the daemon runs and how the last runs went, a menu to open TRUSS Desktop, run or pause a flow and start or stop the daemon, and the desktop notifications of runs. `truss desktop` opens TRUSS Desktop as today and also starts the tray where there is a display (`--no-tray` skips it); the tray does not start at login in this release. See Decisions | `tray-icon` | 2 (new dependency, CLI) | Planned |
 | A shell per step | `shell: bash \| sh \| pwsh \| powershell \| cmd` on a step, a job or the flow, so one flow can mix shells and says which shell each step needs. A shell that is not installed fails the step with a clear error before it starts | `shell-per-step` | 2 (execution) | Planned |
 | Data between steps | A step writes `NAME=value` to `$TRUSS_OUTPUT`; steps and jobs that `needs` it see the value | `step-outputs` | 2 (schema, run log) | Planned |
 | Packaging | Homebrew, Scoop, a tested `go install`, an install script with checksums; release builds for each OS; the macOS build setup follows the tray ADR (see Decisions) | `packaging` | 2 (releases) | Planned |
@@ -191,6 +191,9 @@ The VS Code extension itself is not part of this release; v0.4.0 makes the API r
   point 2 (the system's own tool, no new dependency), so the ADR amends 0027. Which runs notify
   stays as 0027 says (only a `notify:` block); a tray setting such as "every failure" would
   revisit it too and is left to the ADR.
+- **Tray build and login (maintainer, 2026-12-09).** The tray is a separate `truss-tray` program, so
+  `truss` and the daemon stay free of cgo; the library is still to be approved. The tray does not
+  start at login in v0.4.0: it starts through `truss desktop` only (ADR 0031).
 - **Design and prototype** items deliver an ADR (Proposed) and a design note
   (`specs/NNN-<slug>/design.md`), merged into `main`, and a prototype that runs, in a draft pull
   request on `task/<slug>-prototype` that is not merged in v0.4.0. The prototype promises no
@@ -221,7 +224,7 @@ the spec is written. Before the first line of code, read the row, the decisions 
   Settle: what is kept as is in `/api/v1`, the event stream (server-sent events are the likely
   choice: one way, standard library), the error codes, where the OpenAPI file lives and how a test
   keeps it true. Needs the ADR that revisits 0021. The tray and the VS Code extension build on it.
-- **A tray icon.** Decisions 0004, 0008, 0013 and 0027, spec 011 (start at login), spec 030
+- **A tray icon.** Decisions 0004, 0008, 0013 and 0027, spec 030
   (notifications). Needs the API item's event stream. Its ADR settles: the systray library (a new
   dependency: ask the maintainer), one binary with cgo on macOS or a separate tray binary, how the
   daemon knows the tray took a notification, and the "every failure" setting. Then the spec, then

@@ -4,7 +4,7 @@
   "tier": 2,
   "branch": "feature/038-tray-icon",
   "status": "in_review",
-  "step": "ADR PR open; reviews done; waiting for the maintainer's answers",
+  "step": "binary (B) and no tray login decided 2026-12-09; ADR, milestone and plan updated",
   "steps_done": [],
   "requirements": [
     "docs/decisions/0031-the-tray-is-its-own-program.md"
@@ -12,13 +12,11 @@
   "specs": [],
   "owner_agent": "orchestrator",
   "blockers": [
-    "Row 6b waits for the maintainer's answer on library and binary"
+    "Row 6b waits for the maintainer's answer on the library"
   ],
   "open_questions": [
     "Library: fyne.io/systray (new modules godbus, x/sys)? recommended yes",
-    "Binary: separate truss-tray (recommended) or one truss with cgo on macOS?",
     "Click on macOS/Windows: accept no click until packaging adds bundle and id?",
-    "Start at login: explicit install command (recommended) or with daemon install?",
     "Tray setting notify on every failure? recommended no",
     "Token in the URL opener's arguments until a single-use code exists: accept for v0.4.0?"
   ],
@@ -28,5 +26,5 @@
   ],
   "pr": "https://github.com/afri-bit/truss/pull/43",
   "created": "2026-12-08T23:17:01Z",
-  "updated": "2026-12-08T23:27:22Z"
+  "updated": "2026-12-09T00:01:29Z"
 }

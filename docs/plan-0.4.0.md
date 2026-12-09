@@ -167,8 +167,8 @@ description why one was skipped. Contract, execution-safety and dependency decis
     maintainer approves it before 6b (~200 lines).
   - 6b the tray process: status, menu to open Desktop, run or pause a flow, start or stop the
     daemon; no display exits with a message (~400 lines; split if over).
-  - 6c `truss desktop` starts the tray (`--no-tray`; `--no-open` and `--demo` never), start at
-    login for the tray; glossary entry "TRUSS Desktop" grows (~300 lines).
+  - 6c `truss desktop` starts the tray (`--no-tray`; `--no-open` and `--demo` never; no start at
+    login in v0.4.0, maintainer 2026-12-09); glossary entry "TRUSS Desktop" grows (~300 lines).
   - 6d notifications through the tray: the tray marker, the `notification` event and the claim
     call (ADR 0031); the daemon hands a notification to a connected tray, with no double
     delivery (~300 lines). Secret removal across channels is its own branch before 6d.
