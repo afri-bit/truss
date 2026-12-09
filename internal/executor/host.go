@@ -63,8 +63,11 @@ func Start(ctx context.Context, req Request) (*Process, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	shell, args := shellCommand(req.Run)
-	cmd := exec.Command(shell, args...)
+	st, err := resolveShell(thisHost(), req.Shell, req.Run)
+	if err != nil {
+		return nil, fmt.Errorf("start command: %w", err)
+	}
+	cmd := exec.Command(st.program, st.args...)
 	if req.Dir != "" {
 		cmd.Dir = req.Dir
 	}
@@ -72,7 +75,9 @@ func Start(ctx context.Context, req Request) (*Process, error) {
 		cmd.Env = append([]string(nil), req.Env...)
 	}
 	prepare(cmd)
-	rawCommand(cmd, req.Run)
+	if st.raw {
+		rawCommand(cmd, req.Run)
+	}
 
 	p := &Process{cmd: cmd, killTimeout: req.KillTimeout, killNow: req.KillNow}
 	var outW, errW io.Writer = &p.stdout, &p.stderr
@@ -255,26 +260,15 @@ func (w *lockedWriter) Write(p []byte) (int, error) {
 }
 
 // Shell returns the host shell path Execute uses for step commands.
-func Shell() string {
-	if runtime.GOOS == "windows" {
-		shell := os.Getenv("COMSPEC")
-		if shell == "" {
-			return "cmd.exe"
-		}
-		return shell
-	}
-	return "/bin/sh"
-}
+func Shell() string { return defaultStart(runtime.GOOS, "").program }
 
 // ShellCommand returns the host shell and the arguments that run a command
 // string, as a step's command is run.
 func ShellCommand(run string) (string, []string) { return shellCommand(run) }
 
 func shellCommand(run string) (string, []string) {
-	if runtime.GOOS == "windows" {
-		return Shell(), []string{"/c", run}
-	}
-	return Shell(), []string{"-c", run}
+	st := defaultStart(runtime.GOOS, run)
+	return st.program, st.args
 }
 
 // maxKeptOutput bounds the output of a step kept in memory for the Result

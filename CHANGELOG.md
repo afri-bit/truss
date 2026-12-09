@@ -11,6 +11,8 @@ Dates below are when a release was made. 0.1.0 is the first release.
 
 ### Added
 
+- A shell per step  
+  A step, a job or the flow can say which shell runs its commands: `shell: bash`, `sh`, `pwsh`, `powershell` or `cmd`. The nearest setting wins (step, job, flow), so one flow can mix shells. Without `shell` nothing changes. TRUSS finds the shell on its own `PATH` and never takes a path, so a flow cannot name a program; on Windows it skips the WSL launcher and uses Git for Windows' `bash`. A shell that is not installed fails the step before it starts, with no exit code, and `truss validate` warns about it. The command text is passed as written, with no `-e` or `-ExecutionPolicy` added. The run log shows the shell on the line after a step that sets it (specs/034-shell-per-step, ADR 0029).
 - TRUSS and other tools: why TRUSS, and when not  
   A new page in the docs (Start here) compares TRUSS with GitHub Actions, Jenkins, act, Dagger, Make and cron, says when to pick each, lists what TRUSS does not do (no isolation, no team server, one shell per system, no matrix builds or artifacts), and shows how to call `truss run` from your CI. The README's "Why TRUSS" and the home page ("Not a CI service") say the same in short.
 
