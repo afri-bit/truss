@@ -33,7 +33,7 @@ rebase (MEM-0014).
 
 | Row | Question | Blocks |
 |---|---|---|
-| 6 | Which systray library (new third-party dependency), and one binary with cgo on macOS or a separate tray binary (decision 0013) | Tray code, packaging |
+| 6 | Which systray library (new third-party dependency). The binary is decided: a separate `truss-tray` (2026-12-09) | Tray code |
 | 2 | Is "open with the default app" in v0.4.0 or only the `vscode://` link and "Copy path"? Recommendation: ADR written, feature behind the ADR, decided at its review | Part 2c |
 | 7 | Anything that publishes, signs or costs money (Homebrew tap, Scoop bucket, macOS signing, install-script hosting) | Packaging PRs that publish |
 | 3 | Does the OpenAPI test need a validator library (new dependency)? | 3c |
@@ -177,13 +177,14 @@ description why one was skipped. Contract, execution-safety and dependency decis
   outlives the command and starts only if not running. Proposed, confirmed in the ADR: the tray
   is its own process talking to the daemon API; notifications go through it with the OS tools as
   fallback and a click opens the run.
-- Open: library, one binary with cgo versus separate tray binary, how the daemon knows the tray
-  took a notification, an "every failure" setting.
+- Decided 2026-12-09: a separate `truss-tray` program; no start at login. Open: the library, how the
+  daemon knows the tray took a notification (ADR 0031 proposes the claim call), an "every failure"
+  setting.
 
 ### 7. Packaging and CI integration
 
 - Packaging (tier 2): branch `feature/039-packaging`, spec `039-packaging`, an ADR only if the install
-  script or release layout is a contract. Depends on 6a's binary choice. PRs: 7a release builds
+  script or release layout is a contract. Depends on 6a's binary choice (decided: a separate `truss-tray`). PRs: 7a release builds
   and checksums (`release.yml`, decision 0014; ~300 lines); 7b install script and a tested `go install` (~300 lines);
   7c Homebrew and Scoop manifests (~200 lines). Anything that publishes or signs: ask the maintainer. Reviewers:
   devops-engineer writes, security-reviewer (supply chain) and portability-reviewer review.

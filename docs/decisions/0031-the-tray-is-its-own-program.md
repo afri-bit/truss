@@ -11,8 +11,8 @@ daemon, and carries the desktop notifications of runs. The daemon runs headless 
 server, CI), so the tray cannot live in it. Decision [0004](0004-desktop-is-an-embedded-web-app.md)
 left the tray for later; [0013](0013-macos-resource-figures-through-libsystem.md) keeps releases free
 of cgo; [0027](0027-notifications-are-declared-in-the-flow-file.md) point 2 says notifications use
-the system's own tool. A tray needs a library, a new third-party dependency, so the library and the
-build choice are the maintainer's: this record recommends, it does not add anything.
+the system's own tool. A tray needs a library, a new third-party dependency, so the library is the
+maintainer's call: this record recommends it and adds nothing. The build choice is decided (item 2).
 
 ## Decision
 
