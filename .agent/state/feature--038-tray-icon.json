@@ -1,0 +1,30 @@
+{
+  "work_id": "feature--038-tray-icon",
+  "title": "Tray icon ADR (row 6a)",
+  "tier": 2,
+  "branch": "feature/038-tray-icon",
+  "status": "in_review",
+  "step": "binary (B) and no tray login decided 2026-12-09; ADR, milestone and plan updated",
+  "steps_done": [],
+  "requirements": [
+    "docs/decisions/0031-the-tray-is-its-own-program.md"
+  ],
+  "specs": [],
+  "owner_agent": "orchestrator",
+  "blockers": [
+    "Row 6b waits for the maintainer's answer on the library"
+  ],
+  "open_questions": [
+    "Library: fyne.io/systray (new modules godbus, x/sys)? recommended yes",
+    "Click on macOS/Windows: accept no click until packaging adds bundle and id?",
+    "Tray setting notify on every failure? recommended no",
+    "Token in the URL opener's arguments until a single-use code exists: accept for v0.4.0?"
+  ],
+  "next_actions": [
+    "After approval: spec 038 (tray), row 6b needs the library answer and row 3b",
+    "Own branches: api.Dial loopback check, notify-send markup escape, secret removal on all notification channels"
+  ],
+  "pr": "https://github.com/afri-bit/truss/pull/43",
+  "created": "2026-12-08T23:17:01Z",
+  "updated": "2026-12-09T00:01:29Z"
+}
