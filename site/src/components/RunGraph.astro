@@ -1,7 +1,7 @@
 ---
 // The workflow of one run, drawn like TRUSS Desktop's run view: steps in stages, a status icon on
-// each, elbow lines for `needs`. Each step is a block: studs on top, a thick lower edge. Server side
-// it is the finished run; src/scripts/home.ts drives it (and, in the hero, builds it block by block).
+// each, elbow lines for `needs`. Server side it is the finished run;
+// src/scripts/home.ts drives it (and, in the hero, places the blocks one by one).
 import { STEPS, edges, nodePos, stages, duration } from '../lib/run';
 ---
 
@@ -23,10 +23,6 @@ import { STEPS, edges, nodePos, stages, duration } from '../lib/run';
   {
     STEPS.map((s) => (
       <g class="node s-ok" data-id={s.id} transform={`translate(${nodePos[s.id].x} ${nodePos[s.id].y})`}>
-        <rect class="base" y="3" width="176" height="52" rx="4" />
-        <rect class="stud" x="22" y="-6" width="24" height="10" rx="3" />
-        <rect class="stud" x="76" y="-6" width="24" height="10" rx="3" />
-        <rect class="stud" x="130" y="-6" width="24" height="10" rx="3" />
         <rect class="box" width="176" height="52" rx="4" />
         <g class="ico" transform="translate(24 26)">
           <circle class="ring" r="9" />

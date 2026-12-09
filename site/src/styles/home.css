@@ -577,23 +577,9 @@ p code,
   stroke-width: 1;
   transition: stroke var(--m-in) var(--ease);
 }
-/* A step is a block: a thick lower edge and three studs on top. */
-.graph .base {
-  fill: var(--tr-line);
-  stroke: var(--tr-line-2);
-  stroke-width: 1;
-}
-.graph .stud {
-  fill: var(--tr-line);
-  stroke: var(--tr-line-2);
-  stroke-width: 1;
-}
 /* The hero's blocks are solid from the moment they land; a dashed outline would read as a placeholder. */
 .hero .graph .node .box {
   stroke-dasharray: none;
-}
-.node.s-running .stud {
-  stroke: var(--tr-run);
 }
 .node.s-queued .box {
   stroke-dasharray: 3 3;
