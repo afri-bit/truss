@@ -1,5 +1,5 @@
-/* The docs use Starlight's own design and layout, in the TRUSS colours: TRUSS Amber on warm stone.
-   Dark: Desktop's warm stone and amber (tokens.css). Light: Starlight's own light greys, with the
+/* The docs use Starlight's own design and layout, in the TRUSS colours: TRUSS Amber on neutral gray.
+   Dark: Desktop's neutral gray and amber (tokens.css). Light: Starlight's own light greys, with the
    amber accent. No violet anywhere: Starlight's purple (used by tips) becomes teal, its blue the
    run blue. */
 @import './tokens.css';
@@ -11,12 +11,12 @@
   --sl-hue-purple: 178;
   --sl-hue-blue: 214;
 
-  /* Starlight's greys, dark scheme: Desktop's warm stone ramp. */
+  /* Starlight's greys, dark scheme: Desktop's neutral gray ramp. */
   --sl-color-white: var(--tr-ink);
   --sl-color-gray-1: var(--tr-text);
   --sl-color-gray-2: var(--tr-text-2);
   --sl-color-gray-3: var(--tr-text-3);
-  --sl-color-gray-4: #4d4943;
+  --sl-color-gray-4: #44444c;
   --sl-color-gray-5: var(--tr-line);
   --sl-color-gray-6: var(--tr-surface);
   --sl-color-black: var(--tr-bg);
@@ -31,7 +31,7 @@
   --sl-color-hairline: var(--tr-line);
   --sl-color-hairline-light: var(--tr-line-2);
   --sl-color-hairline-shade: var(--tr-bg);
-  --sl-color-backdrop-overlay: rgba(8, 7, 6, 0.7);
+  --sl-color-backdrop-overlay: rgba(8, 8, 10, 0.7);
 }
 
 /* Light: Starlight's own greys, with an amber accent. Text on the accent is white (5:1 or more). */
@@ -54,12 +54,12 @@
   }
 }
 
-/* The current page in the sidebar: accent text on a light tint, not a solid fill, so it marks the
+/* The current page in the sidebar: accent text on a neutral tint, not a solid fill, so it marks the
    place without being the loudest colour on the page. */
 nav.sidebar [aria-current='page'],
 nav.sidebar [aria-current='page']:hover,
 nav.sidebar [aria-current='page']:focus {
-  background-color: color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
+  background-color: color-mix(in srgb, var(--sl-color-white) 8%, transparent);
   color: var(--sl-color-text-accent);
 }
 

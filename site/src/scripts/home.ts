@@ -2,7 +2,7 @@
 // its finished state. With script, two product windows replay a run, one section reads a pipeline
 // file as it is scrolled, and the menu and copy button work. Everything is a function of a time or
 // a scroll position, so a pause, a resume and the finished frame all come from the same code.
-import { CYCLE, LOG, STEPS, SUMMARY_AT, duration, stamp } from '../lib/run';
+import { BUILD, CYCLE, DROP, LINK, LOG, STEPS, SUMMARY_AT, dropAt, duration, linkAt, stamp } from '../lib/run';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -55,12 +55,39 @@ function driveRun(host: HTMLElement) {
   const live = q<HTMLElement>('[data-live]');
   const lines = host.querySelector<HTMLElement>('[data-lines]');
   const first = STEPS[0].start;
+  // The hero builds its flow before it runs: blocks drop in one by one, then the lines connect.
+  const build = host.hasAttribute('data-build') && !reduce;
+  const blocks = q<SVGGElement>('.graph .node');
+  const stageLabels = q<SVGTextElement>('.graph .stage');
   const stateOf = (s: (typeof STEPS)[number], t: number) => (t < s.start ? 'queued' : t < s.end ? 'running' : 'ok');
 
   const setText = (el: Element, text: string) => {
     if (el.textContent !== text) el.textContent = text;
   };
   let shown = -1; // log lines written so far
+
+  // A block falls 40 px and bounces once, as a function of the time since it was let go.
+  const bounce = (p: number) => {
+    const x = Math.min(1, Math.max(0, p));
+    if (x < 0.62) return 1 - ((1 - x / 0.62) ** 2); // falling: ends at rest
+    return 1 - Math.sin(((x - 0.62) / 0.38) * Math.PI) * 0.12 * (1 - x); // one small rebound
+  };
+  const place = (t: number) => {
+    blocks.forEach((el, i) => {
+      const p = (t - dropAt(i)) / DROP;
+      el.style.opacity = p <= 0 ? '0' : '1';
+      el.style.translate = p >= 1 ? '' : `0 ${(-40 * (1 - bounce(p))).toFixed(1)}px`;
+    });
+    stageLabels.forEach((el) => {
+      el.style.opacity = t >= dropAt(Number(el.dataset.first)) ? '1' : '0';
+    });
+    edgeDone.forEach((el, j) => {
+      const p = Math.min(1, Math.max(0, (t - linkAt(j)) / LINK));
+      el.style.strokeDasharray = p >= 1 ? '' : '1';
+      el.style.strokeDashoffset = p >= 1 ? '' : String(1 - p);
+      el.style.opacity = p <= 0 ? '0' : '1';
+    });
+  };
 
   const apply = (t: number) => {
     const state = new Map(STEPS.map((s) => [s.id, stateOf(s, t)]));
@@ -75,6 +102,7 @@ function driveRun(host: HTMLElement) {
       }
     }
     for (const e of edgeDone) e.classList.toggle('done', state.get(e.dataset.from!) === 'ok');
+    if (build) place(t);
     for (const e of edgeFlow) e.classList.toggle('on', state.get(e.dataset.to!) === 'running');
 
     const done = t >= SUMMARY_AT;
@@ -112,7 +140,8 @@ function driveRun(host: HTMLElement) {
 
   const pause = host.querySelector<HTMLButtonElement>('[data-pause]');
   let paused = false;
-  let t = -900; // the graph assembles first (the hero's entrance), then the run starts
+  const t0 = build ? -BUILD : -900; // the flow is built first (blocks, then lines), then the run starts
+  let t = t0;
   let last = performance.now();
   let resetTimer = 0;
   let raf = 0;
@@ -121,7 +150,7 @@ function driveRun(host: HTMLElement) {
     last = clock;
     t += dt * speed;
     if (t > CYCLE) {
-      t = 0;
+      t = t0;
       host.classList.add('is-reset'); // dims, then rewrites: the window is never empty
       clearTimeout(resetTimer);
       resetTimer = window.setTimeout(() => host.classList.remove('is-reset'), 260);
