@@ -45,9 +45,9 @@ writes is ignored by git. To add a page, add it to `pages` in `scripts/sync.mjs`
 
 ## The brand
 
-TRUSS Amber on warm stone ([ADR 0028](../docs/decisions/0028-truss-amber-on-warm-stone.md)): the logo's mark and TRUSS Desktop's own tokens, set in IBM Plex on the home page.
-The docs keep Starlight's own design and fonts, in these colours (code blocks use syntax themes made
-from the same palette, `src/styles/code-themes.mjs`). Warm stone carries
+TRUSS Amber on neutral gray ([ADR 0029](../docs/decisions/0029-truss-amber-on-neutral-gray.md)): the logo's mark and TRUSS Desktop's own tokens, set in IBM Plex on the home page.
+The docs keep Starlight's own design and fonts, in these colours. Code blocks are Starlight's own Expressive
+Code, with its default syntax themes; only their background and frame follow these colours. Neutral gray carries
 the interface; amber is the one accent; green, blue and red appear only to show the state of a step,
 as in Desktop. There is no violet anywhere (Starlight's purple is remapped). Change a colour in
 `tokens.css` and both the docs and the home page follow. Text pairs are at least 4.5:1 in both schemes.
