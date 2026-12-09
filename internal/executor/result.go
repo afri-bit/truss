@@ -10,7 +10,12 @@ import (
 // ErrOut is also set, stderr goes to ErrOut instead, so a caller can treat the
 // streams separately; writes to the two are still serialized with each other.
 type Request struct {
-	Run    string
+	Run string
+	// Shell names the shell that runs Run: one of Shells(). Empty is the
+	// host's default shell. A name that cannot be used on this host fails
+	// Start with an error that matches ErrShellNotFound; a name outside
+	// Shells() fails with a different error (spec 034).
+	Shell  string
 	Dir    string
 	Env    []string
 	Out    io.Writer

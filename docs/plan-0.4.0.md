@@ -33,7 +33,7 @@ rebase (MEM-0014).
 
 | Row | Question | Blocks |
 |---|---|---|
-| 6 | Which systray library (new third-party dependency), and one binary with cgo on macOS or a separate tray binary (decision 0013) | Tray code, packaging |
+| 6 | Which systray library (new third-party dependency). The binary is decided: a separate `truss-tray` (2026-12-09) | Tray code |
 | 2 | Is "open with the default app" in v0.4.0 or only the `vscode://` link and "Copy path"? Recommendation: ADR written, feature behind the ADR, decided at its review | Part 2c |
 | 7 | Anything that publishes, signs or costs money (Homebrew tap, Scoop bucket, macOS signing, install-script hosting) | Packaging PRs that publish |
 | 3 | Does the OpenAPI test need a validator library (new dependency)? | 3c |
@@ -79,7 +79,7 @@ description why one was skipped. Contract, execution-safety and dependency decis
 
 ### 2. The flow file at hand
 
-- Branch `feature/034-open-flow-file`, tier 2, spec `034-open-flow-file`, two ADRs as the
+- Branch `feature/036-open-flow-file`, tier 2, spec `036-open-flow-file`, two ADRs as the
   milestone says: one for reading a registered file (extends 0010), one for "open with the
   default app" (constitution V).
 - Depends on: 1 merged (`app.js`). Uses the error shape of 3a if merged; if not, it follows the
@@ -122,19 +122,21 @@ description why one was skipped. Contract, execution-safety and dependency decis
 
 ### 4. A shell per step
 
-- Branch `feature/036-shell-per-step`, tier 2, spec `036-shell-per-step`, small ADR (new
-  schema key and how a command is handed to each shell).
+- Branch `feature/034-shell-per-step`, tier 2, spec `034-shell-per-step` (took the next free
+  number; row 2 takes 036), ADR 0029 (new schema key and how a command is
+  handed to each shell).
 - Depends on: nothing. Builds on `Shell()` and `ShellCommand()` in
   `internal/executor/host.go` and the merged Windows `cmd` quoting fix (f33b360).
 - Callers to check: `cmd/truss/run.go:202` and `internal/runs/manager.go:659` record
   `executor.Shell()` in the run log header; with a shell per step that field's meaning needs a
   note (run-log format is tier 2).
 - PRs:
-  - 4a ADR, spec, schema key `shell` on step, job and flow (inheritance step > job > flow),
-    validation, `truss validate` message for a shell missing on this host (~350 lines).
-  - 4b executor: per-shell argument forms (`bash -c`, `sh -c`, `pwsh -Command`,
-    `powershell -Command`, `cmd /S /C`), exit codes, missing-shell error before the step starts,
-    Linux and Windows tests, end-to-end script addition (~350 lines).
+  - 4a (order reversed, so no accepted-but-ignored key reaches `main`) ADR, spec and the
+    executor: per-shell start, the safe lookup, missing-shell error before the step starts,
+    tests on every OS.
+  - 4b the `shell` key on step, job and flow (inheritance step > job > flow), validation, the
+    `truss validate` warning for a shell missing on this host, the engine, the run-log line,
+    docs, changelog and the end-to-end script.
 - Reviewers: security-reviewer and portability-reviewer on both.
 - Decided: an absent `shell` keeps today's behaviour: `/bin/sh -c`; on Windows `%COMSPEC%` (else
   `cmd.exe`) with `/s /c "<run>"` as built by the quoting fix (`tree_windows.go`).
@@ -159,30 +161,32 @@ description why one was skipped. Contract, execution-safety and dependency decis
 
 ### 6. A tray icon
 
-- Branch `feature/038-tray-icon`, tier 2, spec `038-tray-icon`, an ADR (amends 0027 point 2;
-  settles cgo against 0013 and the library).
+- Branch `feature/038-tray-icon`, tier 2, spec `038-tray-icon`, an ADR (0031: amends 0027 point 2
+  and, for a claimed notification, point 4; settles cgo against 0013 and the library).
 - Depends on: 6b-6d on 3b; 6a on nothing. **Ask the maintainer before adding the dependency.**
 - PRs:
   - 6a ADR only, Proposed, with the library comparison; no dependency in the PR. The
     maintainer approves it before 6b (~200 lines).
   - 6b the tray process: status, menu to open Desktop, run or pause a flow, start or stop the
     daemon; no display exits with a message (~400 lines; split if over).
-  - 6c `truss desktop` starts the tray (`--no-tray`; `--no-open` and `--demo` never), start at
-    login for the tray; glossary entry "TRUSS Desktop" grows (~300 lines).
-  - 6d notifications through the tray: daemon hands a notification to a connected tray, with
-    no double delivery (~300 lines).
+  - 6c `truss desktop` starts the tray (`--no-tray`; `--no-open` and `--demo` never; no start at
+    login in v0.4.0, maintainer 2026-12-09); glossary entry "TRUSS Desktop" grows (~300 lines).
+  - 6d notifications through the tray: the tray marker, the `notification` event and the claim
+    call (ADR 0031); the daemon hands a notification to a connected tray, with no double
+    delivery (~300 lines). Secret removal across channels is its own branch before 6d.
 - Reviewers: security-reviewer and portability-reviewer on all four.
 - Decided (milestone): `--no-open` and `--demo` start no tray, `--no-tray` skips it, the tray
   outlives the command and starts only if not running. Proposed, confirmed in the ADR: the tray
   is its own process talking to the daemon API; notifications go through it with the OS tools as
   fallback and a click opens the run.
-- Open: library, one binary with cgo versus separate tray binary, how the daemon knows the tray
-  took a notification, an "every failure" setting.
+- Decided 2026-12-09: a separate `truss-tray` program; no start at login. Open: the library, how the
+  daemon knows the tray took a notification (ADR 0031 proposes the claim call), an "every failure"
+  setting.
 
 ### 7. Packaging and CI integration
 
 - Packaging (tier 2): branch `feature/039-packaging`, spec `039-packaging`, an ADR only if the install
-  script or release layout is a contract. Depends on 6a's binary choice. PRs: 7a release builds
+  script or release layout is a contract. Depends on 6a's binary choice (decided: a separate `truss-tray`). PRs: 7a release builds
   and checksums (`release.yml`, decision 0014; ~300 lines); 7b install script and a tested `go install` (~300 lines);
   7c Homebrew and Scoop manifests (~200 lines). Anything that publishes or signs: ask the maintainer. Reviewers:
   devops-engineer writes, security-reviewer (supply chain) and portability-reviewer review.

@@ -49,11 +49,20 @@ export const nodePos: Record<string, { x: number; y: number }> = {
   'release/publish': { x: 456, y: 104 },
 };
 
+// `first` is the index in STEPS of the stage's first block: its label appears with that block.
 export const stages = [
-  { x: 8, label: 'stage 1 · 3 steps' },
-  { x: 232, label: 'stage 2 · 1 step' },
-  { x: 456, label: 'stage 3 · 1 step' },
+  { x: 8, label: 'stage 1 · 3 steps', first: 0 },
+  { x: 232, label: 'stage 2 · 1 step', first: 3 },
+  { x: 456, label: 'stage 3 · 1 step', first: 4 },
 ];
+
+// The hero builds the flow before it runs it: the blocks drop onto the canvas one by one in STEPS
+// order, then the lines connect them, then the run starts at t = 0. These are times before 0.
+export const BUILD = 3600; // the loop starts this long before the run
+export const DROP = 560; // one block falling into place
+export const dropAt = (i: number): number => -BUILD + 200 + i * 480;
+export const LINK = 500; // one line drawing itself
+export const linkAt = (j: number): number => -900 + j * 120;
 
 // Desktop shows a step's time with one decimal; the run log writes three, as TRUSS prints it.
 export const duration = (s: RunStep): string => `${((s.end - s.start) / 1000).toFixed(1)}s`;

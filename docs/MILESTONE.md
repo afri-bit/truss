@@ -181,8 +181,8 @@ The VS Code extension itself is not part of this release; v0.4.0 makes the API r
   no display; a tray needs a desktop session and, on macOS, the main thread and cgo. The tray
   talks to the daemon over its API like the web pages do and exits with a message where there
   is no display. It needs a new dependency (a systray library) and cgo on macOS. Decision 0013
-  keeps releases free of cgo, so the ADR chooses between a macOS `truss` binary built with cgo
-  (daemon included) on a macOS runner and a separate tray binary.
+  keeps releases free of cgo, so the ADR chose between a macOS `truss` binary built with cgo
+  (daemon included) and a separate tray binary (decided: separate, see the bullet below).
 - **Notifications through the tray (proposed, same ADR).** When a run ends and its flow's
   `notify:` asks for a desktop notification, the daemon hands it to the tray if one is
   connected; the tray shows it as TRUSS, and a click opens the run in TRUSS Desktop. Without a
@@ -191,6 +191,9 @@ The VS Code extension itself is not part of this release; v0.4.0 makes the API r
   point 2 (the system's own tool, no new dependency), so the ADR amends 0027. Which runs notify
   stays as 0027 says (only a `notify:` block); a tray setting such as "every failure" would
   revisit it too and is left to the ADR.
+- **Tray build and login (maintainer, 2026-12-09).** The tray is a separate `truss-tray` program, so
+  `truss` and the daemon stay free of cgo; the library is still to be approved. The tray does not
+  start at login in v0.4.0: it starts through `truss desktop` only (ADR 0031).
 - **Design and prototype** items deliver an ADR (Proposed) and a design note
   (`specs/NNN-<slug>/design.md`), merged into `main`, and a prototype that runs, in a draft pull
   request on `task/<slug>-prototype` that is not merged in v0.4.0. The prototype promises no
@@ -221,9 +224,9 @@ the spec is written. Before the first line of code, read the row, the decisions 
   Settle: what is kept as is in `/api/v1`, the event stream (server-sent events are the likely
   choice: one way, standard library), the error codes, where the OpenAPI file lives and how a test
   keeps it true. Needs the ADR that revisits 0021. The tray and the VS Code extension build on it.
-- **A tray icon.** Decisions 0004, 0008, 0013 and 0027, spec 011 (start at login), spec 030
+- **A tray icon.** Decisions 0004, 0008, 0013 and 0027, spec 030
   (notifications). Needs the API item's event stream. Its ADR settles: the systray library (a new
-  dependency: ask the maintainer), one binary with cgo on macOS or a separate tray binary, how the
+  dependency: ask the maintainer), how the
   daemon knows the tray took a notification, and the "every failure" setting. Then the spec, then
   code; update the glossary entry "TRUSS Desktop".
 - **A shell per step.** `Shell()` and `ShellCommand()` in `internal/executor/host.go`, the
