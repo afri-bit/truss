@@ -366,18 +366,6 @@ p code,
   padding: calc(var(--nav) + 40px) 0 56px;
   overflow: hidden;
 }
-/* The ground: an engineering grid that fades out, the only decoration on the page. */
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--tr-grid) 1px, transparent 1px), linear-gradient(90deg, var(--tr-grid) 1px, transparent 1px);
-  background-size: 48px 48px;
-  -webkit-mask-image: radial-gradient(60% 75% at 72% 46%, #000, transparent);
-  mask-image: radial-gradient(60% 75% at 72% 46%, #000, transparent);
-  pointer-events: none;
-}
 .hero__in {
   position: relative;
   display: grid;
@@ -423,7 +411,7 @@ p code,
 }
 
 /* The entrance: the h1 rises line by line, then what follows fades up, then the window settles.
-   About 1.1 s, once. */
+   About 1.1 s, once. The step blocks are not part of it: they are placed one by one by home.ts. */
 @media (prefers-reduced-motion: no-preference) {
   .hero h1 .l > span {
     animation: line-up 700ms var(--ease-enter) both;
@@ -437,24 +425,6 @@ p code,
   }
   .hero .win {
     animation: settle 900ms var(--ease-enter) both;
-  }
-  .hero .graph g.node {
-    animation: node-in 520ms var(--ease-enter) both;
-  }
-  .hero .graph g.node:nth-of-type(1) {
-    animation-delay: 300ms;
-  }
-  .hero .graph g.node:nth-of-type(2) {
-    animation-delay: 390ms;
-  }
-  .hero .graph g.node:nth-of-type(3) {
-    animation-delay: 480ms;
-  }
-  .hero .graph g.node:nth-of-type(4) {
-    animation-delay: 570ms;
-  }
-  .hero .graph g.node:nth-of-type(5) {
-    animation-delay: 660ms;
   }
 }
 @keyframes line-up {
@@ -483,15 +453,6 @@ p code,
     transform: none;
   }
 }
-@keyframes node-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 /* ---------- product window (the hero's and the moment's) ---------- */
 .win {
   position: relative;
@@ -533,8 +494,6 @@ p code,
 .run__graph--dt {
   padding: var(--s-3) var(--s-4) var(--s-2);
   background-color: var(--tr-surface);
-  background-image: radial-gradient(var(--tr-grid) 1px, transparent 1px);
-  background-size: 16px 16px;
 }
 .chip {
   display: inline-flex;
@@ -557,7 +516,7 @@ p code,
   color: var(--tr-run);
 }
 .chip--accent {
-  background: var(--tr-accent-soft);
+  background: var(--tr-surface-3);
   color: var(--tr-accent-text);
 }
 .chip--ok::before,
@@ -617,6 +576,24 @@ p code,
   stroke: var(--tr-line-2);
   stroke-width: 1;
   transition: stroke var(--m-in) var(--ease);
+}
+/* A step is a block: a thick lower edge and three studs on top. */
+.graph .base {
+  fill: var(--tr-line);
+  stroke: var(--tr-line-2);
+  stroke-width: 1;
+}
+.graph .stud {
+  fill: var(--tr-line);
+  stroke: var(--tr-line-2);
+  stroke-width: 1;
+}
+/* The hero's blocks are solid from the moment they land; a dashed outline would read as a placeholder. */
+.hero .graph .node .box {
+  stroke-dasharray: none;
+}
+.node.s-running .stud {
+  stroke: var(--tr-run);
 }
 .node.s-queued .box {
   stroke-dasharray: 3 3;
@@ -930,7 +907,7 @@ p code,
 }
 .cl.is-hot {
   color: var(--tr-ink);
-  background: var(--tr-accent-soft);
+  background: var(--tr-surface-3);
   border-left-color: var(--tr-accent);
 }
 .k {
@@ -1257,7 +1234,7 @@ p code,
   flex-direction: column;
   gap: var(--s-5);
   padding: var(--s-4) var(--s-3);
-  background: #0f0e0c;
+  background: #0e0e11;
   border-right: 1px solid var(--tr-line);
   font-size: 14px;
 }

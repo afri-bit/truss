@@ -1,6 +1,7 @@
 ---
 // The workflow of one run, drawn like TRUSS Desktop's run view: steps in stages, a status icon on
-// each, elbow lines for `needs`. Server side it is the finished run; src/scripts/home.ts drives it.
+// each, elbow lines for `needs`. Each step is a block: studs on top, a thick lower edge. Server side
+// it is the finished run; src/scripts/home.ts drives it (and, in the hero, builds it block by block).
 import { STEPS, edges, nodePos, stages, duration } from '../lib/run';
 ---
 
@@ -10,11 +11,11 @@ import { STEPS, edges, nodePos, stages, duration } from '../lib/run';
   role="img"
   aria-label="Workflow of the release flow in three stages. lint/vet, test/unit and docs/build run side by side, then release/build, then release/publish. Every step succeeds."
 >
-  {stages.map((s) => <text class="stage" x={s.x} y="14">{s.label}</text>)}
+  {stages.map((s) => <text class="stage" x={s.x} y="14" data-first={s.first}>{s.label}</text>)}
   {
     edges.map((e) => (
       <>
-        <path class="edge done" d={e.d} data-from={e.from} data-to={e.to} />
+        <path class="edge done" d={e.d} pathLength="1" data-from={e.from} data-to={e.to} />
         <path class="edge-flow" d={e.d} data-from={e.from} data-to={e.to} />
       </>
     ))
@@ -22,6 +23,10 @@ import { STEPS, edges, nodePos, stages, duration } from '../lib/run';
   {
     STEPS.map((s) => (
       <g class="node s-ok" data-id={s.id} transform={`translate(${nodePos[s.id].x} ${nodePos[s.id].y})`}>
+        <rect class="base" y="3" width="176" height="52" rx="4" />
+        <rect class="stud" x="22" y="-6" width="24" height="10" rx="3" />
+        <rect class="stud" x="76" y="-6" width="24" height="10" rx="3" />
+        <rect class="stud" x="130" y="-6" width="24" height="10" rx="3" />
         <rect class="box" width="176" height="52" rx="4" />
         <g class="ico" transform="translate(24 26)">
           <circle class="ring" r="9" />

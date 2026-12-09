@@ -1,6 +1,5 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import { trussDark, trussLight } from './src/styles/code-themes.mjs';
 
 // Where the site is served. GitHub Pages serves a project at /<repo>/; set SITE_URL and SITE_BASE
 // for another host (for example SITE_BASE=/ on a domain of its own).
@@ -27,15 +26,8 @@ export default defineConfig({
       },
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
       lastUpdated: false,
-      // Code blocks: the brand's syntax colours (no violet), Starlight's own frame and copy button.
-      // Every block is a plain code frame: no terminal window with dots, no drop shadow.
-      expressiveCode: {
-        themes: [trussDark, trussLight],
-        defaultProps: { frame: 'code' },
-        styleOverrides: { frames: { frameBoxShadowCssValue: 'none' } },
-      },
       head: [
-        { tag: 'meta', attrs: { name: 'theme-color', content: '#0b0a09' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#0a0a0c' } },
       ],
       sidebar: [
         {
